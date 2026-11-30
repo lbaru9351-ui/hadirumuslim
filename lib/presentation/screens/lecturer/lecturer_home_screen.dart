@@ -166,90 +166,184 @@ class LecturerHomeScreen extends StatelessWidget {
     CourseClassModel cls,
     LecturerSessionProvider sessionProvider,
   ) {
+    final enrolledCount = cls.enrolledStudentIds.length;
+
     return Container(
-      margin: const EdgeInsets.only(bottom: AppDimensions.spaceMD),
-      padding: const EdgeInsets.all(AppDimensions.spaceMD),
+      margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(AppDimensions.radiusMD),
+        borderRadius: BorderRadius.circular(14),
         border: Border.all(color: AppColors.border),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.02),
+            blurRadius: 6,
+            offset: const Offset(0, 2),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                '${cls.courseCode} • ${cls.sks} SKS',
-                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.primary),
-              ),
-              Text(
-                '${cls.enrolledStudentIds.length} Peserta',
-                style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
-              ),
-            ],
-          ),
-          const SizedBox(height: 4),
-          Text(
-            cls.courseName,
-            style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.w700,
-                  fontSize: 16,
-                ),
-          ),
-          Text(
-            '${cls.className} • ${cls.scheduleDay}, ${cls.scheduleTime}',
-            style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
-          ),
-          const SizedBox(height: 6),
-          Row(
-            children: [
-              const Icon(Icons.meeting_room_outlined, size: 14, color: AppColors.textMuted),
-              const SizedBox(width: 4),
-              Expanded(
-                child: Text(
-                  '${cls.roomName} (Radius: ${cls.roomRadiusMeters.toInt()}m)',
-                  style: const TextStyle(fontSize: 11, color: AppColors.textMuted),
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppDimensions.spaceMD),
-          Row(
-            children: [
-              Expanded(
-                child: CustomButton(
-                  text: 'Buka Sesi QR',
-                  icon: Icons.qr_code,
-                  onPressed: () {
-                    _showOpenSessionDialog(context, cls, sessionProvider);
-                  },
-                ),
-              ),
-              const SizedBox(width: AppDimensions.spaceSM),
-              IconButton(
-                style: IconButton.styleFrom(
-                  backgroundColor: AppColors.background,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(AppDimensions.radiusMD),
-                    side: const BorderSide(color: AppColors.border),
+          // Top Tag Bar
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF8FAFC),
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(14)),
+              border: const Border(bottom: BorderSide(color: Color(0xFFF1F5F9))),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFE6F4EA),
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Text(
+                    cls.courseCode,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.primary,
+                      fontSize: 11,
+                      fontFamily: 'monospace',
+                    ),
                   ),
                 ),
-                icon: const Icon(Icons.table_chart_outlined, color: AppColors.primary),
-                tooltip: 'Rekap Kehadiran',
-                onPressed: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => AttendanceRecapScreen(
-                        sessionId: 'ses_${cls.id}_p7',
+                const SizedBox(width: 6),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF1F5F9),
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Text(
+                    '${cls.sks} SKS',
+                    style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 10, color: Color(0xFF475569)),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF0F172A),
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Text(
+                    'Kelas ${cls.className}',
+                    style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 10, color: Colors.white),
+                  ),
+                ),
+                const Spacer(),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFDCFCE7),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.people_alt_rounded, size: 13, color: Color(0xFF15803D)),
+                      const SizedBox(width: 4),
+                      Text(
+                        '$enrolledCount Mhs',
+                        style: const TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF15803D),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          // Course Info & Actions
+          Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  cls.courseName,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 15.5,
+                    color: Color(0xFF0F172A),
+                  ),
+                ),
+                const SizedBox(height: 8),
+
+                // Schedule & Room Tag Box
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF8FAFC),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: const Color(0xFFF1F5F9)),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.access_time_filled_rounded, size: 14, color: Color(0xFF64748B)),
+                      const SizedBox(width: 6),
+                      Text(
+                        '${cls.scheduleDay}, ${cls.scheduleTime} WIB',
+                        style: const TextStyle(fontSize: 11.5, color: Color(0xFF334155), fontWeight: FontWeight.w600),
+                      ),
+                      const Spacer(),
+                      const Icon(Icons.meeting_room_rounded, size: 14, color: Color(0xFF64748B)),
+                      const SizedBox(width: 4),
+                      Text(
+                        '${cls.roomName} (${cls.roomRadiusMeters.toInt()}m)',
+                        style: const TextStyle(fontSize: 11.5, color: Color(0xFF334155), fontWeight: FontWeight.w600),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+
+                // Button Actions
+                Row(
+                  children: [
+                    Expanded(
+                      child: CustomButton(
+                        text: 'Buka Sesi QR Presensi',
+                        icon: Icons.qr_code_2_rounded,
+                        onPressed: () {
+                          _showOpenSessionDialog(context, cls, sessionProvider);
+                        },
                       ),
                     ),
-                  );
-                },
-              ),
-            ],
+                    const SizedBox(width: 8),
+                    IconButton(
+                      style: IconButton.styleFrom(
+                        backgroundColor: const Color(0xFFF8FAFC),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                          side: const BorderSide(color: AppColors.border),
+                        ),
+                        padding: const EdgeInsets.all(12),
+                      ),
+                      icon: const Icon(Icons.bar_chart_rounded, color: AppColors.primary),
+                      tooltip: 'Rekap Presensi Kelas',
+                      onPressed: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => AttendanceRecapScreen(
+                              sessionId: 'ses_${cls.id}_p7',
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
         ],
       ),

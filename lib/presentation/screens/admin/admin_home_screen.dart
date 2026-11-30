@@ -26,6 +26,10 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> with SingleTickerProv
   String _selectedProdiFilter = 'Semua';
   String _selectedRoleFilter = 'Semua';
 
+  // Matkul Search & Filter State
+  final TextEditingController _courseSearchController = TextEditingController();
+  String _selectedDayFilter = 'Semua';
+
   // Verifikasi Bukti Presensi State
   final TextEditingController _proofVerifyController = TextEditingController();
   Map<String, dynamic>? _proofVerificationResult;
@@ -40,6 +44,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> with SingleTickerProv
   void dispose() {
     _tabController.dispose();
     _proofVerifyController.dispose();
+    _courseSearchController.dispose();
     super.dispose();
   }
 
@@ -957,7 +962,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> with SingleTickerProv
   }
 
   // ----------------------------------------------------
-  // TAB 2: MATA KULIAH, DOSEN PENGAMPU & KRS
+  // TAB 2: MATA KULIAH, DOSEN PENGAMPU & KRS (MODERN FLAT)
   // ----------------------------------------------------
   Widget _buildCourseManagementTab(
     BuildContext context,
@@ -968,30 +973,128 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> with SingleTickerProv
     final allStudents = repo.getAllStudents();
     final allLecturers = repo.getAllLecturers();
     final isProdi = currentAdmin.isAdminProdi;
+    final isFak = currentAdmin.isAdminFakultas;
+    final isUniv = currentAdmin.isAdminUniversitas;
+
+    final themeColor = isUniv
+        ? const Color(0xFF0F6B5C)
+        : (isFak ? const Color(0xFF7C3AED) : const Color(0xFF0284C7));
+    final themeBg = isUniv
+        ? const Color(0xFFE6F4EA)
+        : (isFak ? const Color(0xFFF3E8FF) : const Color(0xFFE0F2FE));
+
+    // Filter Logic
+    final query = _courseSearchController.text.trim().toLowerCase();
+    final filteredMatkul = classes.where((c) {
+      if (_selectedDayFilter != 'Semua' &&
+          !c.scheduleDay.toLowerCase().contains(_selectedDayFilter.toLowerCase())) {
+        return false;
+      }
+      if (query.isNotEmpty) {
+        final matchName = c.courseName.toLowerCase().contains(query);
+        final matchCode = c.courseCode.toLowerCase().contains(query);
+        final matchLecturer = c.lecturerName.toLowerCase().contains(query);
+        final matchRoom = c.roomName.toLowerCase().contains(query);
+        final matchClass = c.className.toLowerCase().contains(query);
+        if (!matchName && !matchCode && !matchLecturer && !matchRoom && !matchClass) {
+          return false;
+        }
+      }
+      return true;
+    }).toList();
+
+    // Summary Metrics
+    final totalSks = classes.fold<int>(0, (sum, c) => sum + c.sks);
+    final totalEnrolled = classes.fold<int>(0, (sum, c) => sum + c.enrolledStudentIds.length);
+
+    final days = const ['Semua', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
 
     return Scaffold(
       backgroundColor: Colors.transparent,
       floatingActionButton: FloatingActionButton.extended(
-        backgroundColor: AppColors.primary,
+        backgroundColor: themeColor,
         foregroundColor: Colors.white,
         elevation: 0,
         icon: const Icon(Icons.add_circle_outline_rounded, size: 18),
         label: Text(
-          isProdi ? 'Tambah Mata Kuliah' : 'Tambah Kelas',
+          isProdi ? 'Tambah Mata Kuliah' : 'Tambah Kelas Baru',
           style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
         ),
         onPressed: () => _showAddCourseDialog(context, currentAdmin, repo, allLecturers),
       ),
-      body: ListView.builder(
+      body: ListView(
         padding: const EdgeInsets.all(AppDimensions.spaceMD),
-        itemCount: classes.length,
-        itemBuilder: (context, index) {
-          final cls = classes[index];
-          final enrolledCount = cls.enrolledStudentIds.length;
+        children: [
+          // 1. Matkul Overview Header Bar
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(AppDimensions.radiusMD),
+              border: Border.all(color: AppColors.border),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Total Kelas Aktif',
+                        style: TextStyle(fontSize: 11, color: AppColors.textSecondary, fontWeight: FontWeight.w500),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        '${classes.length} Kelas',
+                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: themeColor),
+                      ),
+                    ],
+                  ),
+                ),
+                Container(height: 30, width: 1, color: AppColors.border),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Beban Kurikulum',
+                        style: TextStyle(fontSize: 11, color: AppColors.textSecondary, fontWeight: FontWeight.w500),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        '$totalSks SKS',
+                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Color(0xFF0F172A)),
+                      ),
+                    ],
+                  ),
+                ),
+                Container(height: 30, width: 1, color: AppColors.border),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Peserta KRS',
+                        style: TextStyle(fontSize: 11, color: AppColors.textSecondary, fontWeight: FontWeight.w500),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        '$totalEnrolled Mahasiswa',
+                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Color(0xFF15803D)),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
 
-          return Container(
-            margin: const EdgeInsets.only(bottom: AppDimensions.spaceMD),
-            padding: const EdgeInsets.all(AppDimensions.spaceMD),
+          // 2. Search Box & Filter Hari
+          Container(
+            padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(AppDimensions.radiusMD),
@@ -1000,94 +1103,383 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> with SingleTickerProv
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                      decoration: BoxDecoration(
-                        color: AppColors.primary.withValues(alpha: 0.08),
-                        borderRadius: BorderRadius.circular(AppDimensions.radiusSM),
-                      ),
-                      child: Text(
-                        '${cls.courseCode} • ${cls.sks} SKS • ${cls.prodi}',
-                        style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.primary, fontSize: 11),
-                      ),
+                // Search Input
+                Container(
+                  height: 42,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF8FAFC),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: const Color(0xFFCBD5E1)),
+                  ),
+                  child: TextField(
+                    controller: _courseSearchController,
+                    onChanged: (_) => setState(() {}),
+                    style: const TextStyle(fontSize: 13),
+                    decoration: InputDecoration(
+                      hintText: 'Cari mata kuliah, kode, dosen, atau ruang...',
+                      hintStyle: const TextStyle(fontSize: 12, color: AppColors.textMuted),
+                      prefixIcon: const Icon(Icons.search_rounded, size: 20, color: AppColors.textSecondary),
+                      suffixIcon: _courseSearchController.text.isNotEmpty
+                          ? IconButton(
+                              icon: const Icon(Icons.clear_rounded, size: 16),
+                              onPressed: () {
+                                _courseSearchController.clear();
+                                setState(() {});
+                              },
+                            )
+                          : null,
+                      border: InputBorder.none,
+                      contentPadding: const EdgeInsets.symmetric(vertical: 10),
                     ),
-                    Text(
-                      '$enrolledCount Peserta KRS',
-                      style: const TextStyle(fontSize: 11, color: AppColors.textSecondary, fontWeight: FontWeight.w600),
-                    ),
-                  ],
+                  ),
                 ),
-                const SizedBox(height: 6),
-                Text(
-                  '${cls.courseName} (${cls.className})',
-                  style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
-                ),
-                const SizedBox(height: 4),
-                Row(
-                  children: [
-                    const Icon(Icons.school_outlined, size: 15, color: AppColors.textSecondary),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Text(
-                        'Dosen Pengampu: ${cls.lecturerName}',
-                        style: const TextStyle(fontSize: 12, color: AppColors.textPrimary, fontWeight: FontWeight.w500),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 4),
-                Row(
-                  children: [
-                    const Icon(Icons.schedule_rounded, size: 14, color: AppColors.textMuted),
-                    const SizedBox(width: 4),
-                    Text('${cls.scheduleDay}, ${cls.scheduleTime} • Ruang: ${cls.roomName}',
-                        style: const TextStyle(fontSize: 12, color: AppColors.textMuted)),
-                  ],
-                ),
-                const SizedBox(height: AppDimensions.spaceMD),
+                const SizedBox(height: 10),
 
-                // Tombol Kelola (Admin Prodi yang memiliki wewenang penuh menetapkan dosen & KRS)
-                Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: AppColors.primary,
-                          side: const BorderSide(color: AppColors.primary, width: 1.0),
-                          minimumSize: const Size.fromHeight(36),
+                // Horizontal Day Filter Chips
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: days.map((day) {
+                      final isSelected = _selectedDayFilter == day;
+                      return Padding(
+                        padding: const EdgeInsets.only(right: 6),
+                        child: InkWell(
+                          onTap: () {
+                            setState(() {
+                              _selectedDayFilter = day;
+                            });
+                          },
+                          borderRadius: BorderRadius.circular(20),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                            decoration: BoxDecoration(
+                              color: isSelected ? themeColor : const Color(0xFFF1F5F9),
+                              borderRadius: BorderRadius.circular(20),
+                              border: Border.all(
+                                color: isSelected ? themeColor : const Color(0xFFE2E8F0),
+                              ),
+                            ),
+                            child: Text(
+                              day,
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                                color: isSelected ? Colors.white : const Color(0xFF475569),
+                              ),
+                            ),
+                          ),
                         ),
-                        icon: const Icon(Icons.person_pin_rounded, size: 16),
-                        label: const Text('Tugaskan Dosen', style: TextStyle(fontSize: 12)),
-                        onPressed: () {
-                          _showAssignLecturerDialog(context, cls, repo, allLecturers);
-                        },
-                      ),
-                    ),
-                    const SizedBox(width: AppDimensions.spaceSM),
-                    Expanded(
-                      child: ElevatedButton.icon(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.primary,
-                          foregroundColor: Colors.white,
-                          elevation: 0,
-                          minimumSize: const Size.fromHeight(36),
-                        ),
-                        icon: const Icon(Icons.checklist_rounded, size: 16),
-                        label: const Text('Kelola KRS', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
-                        onPressed: () {
-                          _showManageKrsDialog(context, cls, repo, allStudents);
-                        },
-                      ),
-                    ),
-                  ],
+                      );
+                    }).toList(),
+                  ),
                 ),
               ],
             ),
-          );
-        },
+          ),
+          const SizedBox(height: 14),
+
+          // 3. Matkul Cards List
+          if (filteredMatkul.isEmpty) ...[
+            Container(
+              padding: const EdgeInsets.symmetric(vertical: 40, horizontal: 20),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(AppDimensions.radiusMD),
+                border: Border.all(color: AppColors.border),
+              ),
+              child: Center(
+                child: Column(
+                  children: [
+                    const Icon(Icons.search_off_rounded, size: 48, color: AppColors.textMuted),
+                    const SizedBox(height: 12),
+                    const Text(
+                      'Tidak ada mata kuliah yang cocok',
+                      style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: AppColors.textPrimary),
+                    ),
+                    const SizedBox(height: 4),
+                    const Text(
+                      'Coba sesuaikan kata kunci pencarian atau filter hari jadwal.',
+                      style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 14),
+                    OutlinedButton(
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: themeColor,
+                        side: BorderSide(color: themeColor),
+                      ),
+                      onPressed: () {
+                        setState(() {
+                          _courseSearchController.clear();
+                          _selectedDayFilter = 'Semua';
+                        });
+                      },
+                      child: const Text('Reset Filter', style: TextStyle(fontSize: 12)),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ] else ...[
+            ...filteredMatkul.map((cls) {
+              final enrolledCount = cls.enrolledStudentIds.length;
+              final isAssigned = cls.lecturerName.trim().isNotEmpty && cls.lecturerName != '-';
+
+              return Container(
+                margin: const EdgeInsets.only(bottom: 12),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: AppColors.border),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.02),
+                      blurRadius: 6,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Top Bar: Kode Matkul, SKS, Kelas, Peserta KRS
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF8FAFC),
+                        borderRadius: const BorderRadius.vertical(top: Radius.circular(14)),
+                        border: const Border(bottom: BorderSide(color: Color(0xFFF1F5F9))),
+                      ),
+                      child: Row(
+                        children: [
+                          // Kode Matkul
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                            decoration: BoxDecoration(
+                              color: themeBg,
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(
+                              cls.courseCode,
+                              style: TextStyle(
+                                fontWeight: FontWeight.w800,
+                                color: themeColor,
+                                fontSize: 11,
+                                fontFamily: 'monospace',
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+
+                          // SKS Badge
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFF1F5F9),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(
+                              '${cls.sks} SKS',
+                              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 10, color: Color(0xFF475569)),
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+
+                          // Kelas Badge
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF0F172A),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(
+                              cls.className,
+                              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 10, color: Colors.white),
+                            ),
+                          ),
+                          const Spacer(),
+
+                          // Peserta KRS Badge
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                            decoration: BoxDecoration(
+                              color: enrolledCount > 0 ? const Color(0xFFDCFCE7) : const Color(0xFFF1F5F9),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.people_alt_rounded,
+                                  size: 13,
+                                  color: enrolledCount > 0 ? const Color(0xFF15803D) : const Color(0xFF64748B),
+                                ),
+                                const SizedBox(width: 4),
+                                Text(
+                                  '$enrolledCount Peserta KRS',
+                                  style: TextStyle(
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: enrolledCount > 0 ? const Color(0xFF15803D) : const Color(0xFF64748B),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+
+                    // Body: Nama Matkul & Detail Info
+                    Padding(
+                      padding: const EdgeInsets.all(14),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          // Nama Matkul
+                          Text(
+                            cls.courseName,
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w800,
+                              fontSize: 15.5,
+                              color: Color(0xFF0F172A),
+                              height: 1.25,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'Program Studi ${cls.prodi} • ${cls.fakultas}',
+                            style: const TextStyle(fontSize: 11.5, color: AppColors.textSecondary),
+                          ),
+                          const SizedBox(height: 12),
+
+                          // Info Grid 2 Rows
+                          Container(
+                            padding: const EdgeInsets.all(10),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFF8FAFC),
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(color: const Color(0xFFF1F5F9)),
+                            ),
+                            child: Column(
+                              children: [
+                                // Row 1: Dosen Pengampu
+                                Row(
+                                  children: [
+                                    Container(
+                                      padding: const EdgeInsets.all(5),
+                                      decoration: BoxDecoration(
+                                        color: isAssigned ? themeBg : const Color(0xFFFEE2E2),
+                                        shape: BoxShape.circle,
+                                      ),
+                                      child: Icon(
+                                        Icons.person_rounded,
+                                        size: 14,
+                                        color: isAssigned ? themeColor : const Color(0xFFDC2626),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    const Text(
+                                      'Dosen:',
+                                      style: TextStyle(fontSize: 11.5, color: AppColors.textSecondary, fontWeight: FontWeight.w500),
+                                    ),
+                                    const SizedBox(width: 4),
+                                    Expanded(
+                                      child: Text(
+                                        isAssigned ? cls.lecturerName : 'Belum Ditugaskan',
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w700,
+                                          color: isAssigned ? const Color(0xFF0F172A) : const Color(0xFFDC2626),
+                                        ),
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ),
+                                    if (isAssigned) ...[
+                                      const Icon(Icons.check_circle_rounded, size: 14, color: Color(0xFF16A34A)),
+                                    ],
+                                  ],
+                                ),
+                                const Divider(height: 12, color: Color(0xFFE2E8F0)),
+
+                                // Row 2: Jadwal & Ruang Kuliah
+                                Row(
+                                  children: [
+                                    const Icon(Icons.access_time_filled_rounded, size: 14, color: Color(0xFF64748B)),
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      '${cls.scheduleDay}, ${cls.scheduleTime} WIB',
+                                      style: const TextStyle(fontSize: 11.5, color: Color(0xFF334155), fontWeight: FontWeight.w600),
+                                    ),
+                                    const Spacer(),
+                                    const Icon(Icons.meeting_room_rounded, size: 14, color: Color(0xFF64748B)),
+                                    const SizedBox(width: 4),
+                                    Text(
+                                      cls.roomName,
+                                      style: const TextStyle(fontSize: 11.5, color: Color(0xFF334155), fontWeight: FontWeight.w600),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+
+                          // Action Buttons
+                          Row(
+                            children: [
+                              Expanded(
+                                flex: 1,
+                                child: OutlinedButton.icon(
+                                  style: OutlinedButton.styleFrom(
+                                    foregroundColor: themeColor,
+                                    side: BorderSide(color: themeColor, width: 1.2),
+                                    padding: const EdgeInsets.symmetric(vertical: 8),
+                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                  ),
+                                  icon: const Icon(Icons.person_pin_rounded, size: 16),
+                                  label: const Text(
+                                    'Tugaskan Dosen',
+                                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                                  ),
+                                  onPressed: () {
+                                    _showAssignLecturerDialog(context, cls, repo, allLecturers);
+                                  },
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                flex: 1,
+                                child: ElevatedButton.icon(
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: themeColor,
+                                    foregroundColor: Colors.white,
+                                    elevation: 0,
+                                    padding: const EdgeInsets.symmetric(vertical: 8),
+                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                  ),
+                                  icon: const Icon(Icons.how_to_reg_rounded, size: 16),
+                                  label: Text(
+                                    'Kelola KRS ($enrolledCount)',
+                                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                                  ),
+                                  onPressed: () {
+                                    _showManageKrsDialog(context, cls, repo, allStudents);
+                                  },
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            }),
+          ],
+          const SizedBox(height: 40),
+        ],
       ),
     );
   }
