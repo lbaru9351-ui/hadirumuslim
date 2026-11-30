@@ -96,8 +96,11 @@ class ValidationResultSheet extends StatelessWidget {
 
             const SizedBox(height: AppDimensions.spaceMD),
 
-            // Peta Visual Lokasi Pemindaian (Permintaan Pengguna)
-            _buildVisualMap(context),
+            // Peta Visual Lokasi Pemindaian (Luring) ATAU Kartu Kuliah Virtual (Daring)
+            if (result.isOnlineMode)
+              _buildOnlineModeCard(context)
+            else
+              _buildVisualMap(context),
 
             const SizedBox(height: AppDimensions.spaceMD),
             const Divider(height: 1, color: AppColors.divider),
@@ -115,7 +118,16 @@ class ValidationResultSheet extends StatelessWidget {
             ),
             const SizedBox(height: AppDimensions.spaceSM),
 
-            if (result.distanceMeters != null) ...[
+            if (result.isOnlineMode) ...[
+              _buildInfoRow(
+                context,
+                icon: Icons.cloud_done_rounded,
+                title: 'Validasi Geofencing Ruang',
+                value: 'Bebas Jarak (Daring)',
+                subtitle: 'Radius fisik ruang kelas tidak diberlakukan pada sesi kuliah online',
+              ),
+              const SizedBox(height: AppDimensions.spaceSM),
+            ] else if (result.distanceMeters != null) ...[
               _buildInfoRow(
                 context,
                 icon: Icons.location_on_outlined,
@@ -168,6 +180,132 @@ class ValidationResultSheet extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildOnlineModeCard(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: const Color(0xFFF0FDF4),
+        borderRadius: BorderRadius.circular(AppDimensions.radiusMD),
+        border: Border.all(color: const Color(0xFFBBF7D0)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // Header Card Daring
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            decoration: const BoxDecoration(
+              color: Color(0xFFDCFCE7),
+              borderRadius: BorderRadius.vertical(
+                top: Radius.circular(AppDimensions.radiusMD - 1),
+              ),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Row(
+                  children: [
+                    Icon(Icons.laptop_chromebook_rounded, size: 18, color: Color(0xFF15803D)),
+                    SizedBox(width: 8),
+                    Text(
+                      'Sesi Perkuliahan Daring (Online)',
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFF166534),
+                      ),
+                    ),
+                  ],
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF15803D),
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: const Text(
+                    'Bebas Jarak',
+                    style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: Colors.white),
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          // Body Card Daring
+          Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: const BoxDecoration(
+                        color: Colors.white,
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Icons.videocam_rounded,
+                        color: Color(0xFF0F766E),
+                        size: 26,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    const Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Tidak Terdeteksi Jarak Fisik',
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFF0F172A),
+                            ),
+                          ),
+                          SizedBox(height: 2),
+                          Text(
+                            'Pemeriksaan radius GPS dilewati otomatis untuk kuliah virtual (Google Meet / Zoom).',
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: Color(0xFF475569),
+                              height: 1.3,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: const Color(0xFFDCFCE7)),
+                  ),
+                  child: const Row(
+                    children: [
+                      Icon(Icons.verified_user_rounded, size: 15, color: Color(0xFF16A34A)),
+                      SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Integritas Terjamin: QR dinamis (30 detik) dan 1 HP 1 Akun tetap divalidasi.',
+                          style: TextStyle(fontSize: 10.5, color: Color(0xFF166534), fontWeight: FontWeight.w500),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

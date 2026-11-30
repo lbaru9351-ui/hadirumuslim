@@ -631,9 +631,11 @@ class AttendanceRepository {
       );
     }
 
-    // LAPIS 5: Jarak ke koordinat ruang (Haversine)
-    double distanceMeters = 0.0;
-    if (session.mode == SessionMode.luring) {
+    final isOnline = session.mode == SessionMode.daring;
+
+    // LAPIS 5: Jarak ke koordinat ruang (Haversine) - Dilewati pada Sesi Daring (Bebas Jarak)
+    double? distanceMeters;
+    if (!isOnline) {
       distanceMeters = HaversineUtil.calculateDistanceInMeters(
         lat1: studentLat,
         lon1: studentLon,
@@ -651,6 +653,7 @@ class AttendanceRepository {
           roomLat: courseClass.roomLatitude,
           roomLon: courseClass.roomLongitude,
           roomName: courseClass.roomName,
+          isOnlineMode: false,
         );
       }
     }
@@ -665,9 +668,10 @@ class AttendanceRepository {
         distanceMeters: distanceMeters,
         studentLat: studentLat,
         studentLon: studentLon,
-        roomLat: courseClass.roomLatitude,
-        roomLon: courseClass.roomLongitude,
-        roomName: courseClass.roomName,
+        roomLat: isOnline ? null : courseClass.roomLatitude,
+        roomLon: isOnline ? null : courseClass.roomLongitude,
+        roomName: isOnline ? 'Sesi Daring (Virtual Meet/Zoom)' : courseClass.roomName,
+        isOnlineMode: isOnline,
       );
     }
 
@@ -700,12 +704,12 @@ class AttendanceRepository {
       status: isAnomaly ? AttendanceStatus.perluVerifikasi : AttendanceStatus.hadir,
       source: AttendanceSource.qrScan,
       serverTimestamp: serverTime,
-      distanceMeters: distanceMeters,
+      distanceMeters: distanceMeters ?? 0.0,
       studentLat: studentLat,
       studentLon: studentLon,
       deviceId: currentDeviceId,
       processDurationMs: processDurationMs > 0 ? processDurationMs : 1250,
-      isOnlineMode: session.mode == SessionMode.daring,
+      isOnlineMode: isOnline,
       isFlagged: isAnomaly,
       flagReason: anomalyReason,
     );
@@ -714,14 +718,15 @@ class AttendanceRepository {
     session.attendedCount += 1;
 
     return ValidationResult.success(
-      distanceMeters: distanceMeters,
+      distanceMeters: isOnline ? null : distanceMeters,
       processDurationMs: newAttendance.processDurationMs,
       serverTime: serverTime,
-      studentLat: studentLat,
-      studentLon: studentLon,
-      roomLat: courseClass.roomLatitude,
-      roomLon: courseClass.roomLongitude,
-      roomName: courseClass.roomName,
+      studentLat: isOnline ? null : studentLat,
+      studentLon: isOnline ? null : studentLon,
+      roomLat: isOnline ? null : courseClass.roomLatitude,
+      roomLon: isOnline ? null : courseClass.roomLongitude,
+      roomName: isOnline ? 'Sesi Daring (Virtual Meet/Zoom)' : courseClass.roomName,
+      isOnlineMode: isOnline,
     );
   }
 

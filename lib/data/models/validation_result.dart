@@ -10,9 +10,10 @@ class ValidationResult {
   final double? roomLat;
   final double? roomLon;
   final String? roomName;
+  final bool isOnlineMode;
 
   const ValidationResult.success({
-    required this.distanceMeters,
+    this.distanceMeters,
     required this.processDurationMs,
     required this.serverTime,
     this.studentLat,
@@ -20,6 +21,7 @@ class ValidationResult {
     this.roomLat,
     this.roomLon,
     this.roomName,
+    this.isOnlineMode = false,
   })  : isValid = true,
         failedLayer = null,
         rejectionMessage = null;
@@ -34,6 +36,7 @@ class ValidationResult {
     this.roomLat,
     this.roomLon,
     this.roomName,
+    this.isOnlineMode = false,
   })  : isValid = false,
         serverTime = null;
 

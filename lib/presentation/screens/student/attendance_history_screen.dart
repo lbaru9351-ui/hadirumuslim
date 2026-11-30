@@ -412,11 +412,19 @@ class AttendanceHistoryScreen extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  const Icon(Icons.near_me_outlined, size: 14, color: AppColors.textMuted),
+                  Icon(
+                    item.isOnlineMode ? Icons.laptop_chromebook_rounded : Icons.near_me_outlined,
+                    size: 14,
+                    color: item.isOnlineMode ? const Color(0xFF0284C7) : AppColors.textMuted,
+                  ),
                   const SizedBox(width: 4),
                   Text(
-                    'Jarak: ${item.distanceMeters.toStringAsFixed(1)} m',
-                    style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                    item.isOnlineMode ? 'Daring (Bebas Jarak)' : 'Jarak: ${item.distanceMeters.toStringAsFixed(1)} m',
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: item.isOnlineMode ? const Color(0xFF0284C7) : AppColors.textSecondary,
+                      fontWeight: item.isOnlineMode ? FontWeight.w600 : FontWeight.normal,
+                    ),
                   ),
                 ],
               ),

@@ -115,6 +115,8 @@ void main() {
       );
 
       expect(result.isValid, isTrue);
+      expect(result.isOnlineMode, isTrue);
+      expect(result.distanceMeters, isNull);
     });
 
     test('Kebijakan Multi-Perangkat: Dosen diizinkan 2 perangkat, Mahasiswa maks 1', () async {

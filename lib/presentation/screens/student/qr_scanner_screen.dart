@@ -3,6 +3,8 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:provider/provider.dart';
 import '../../../core/constants/colors.dart';
 import '../../../core/constants/dimensions.dart';
+import '../../../data/models/session_model.dart';
+import '../../../data/repositories/attendance_repository.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/student_attendance_provider.dart';
 import '../../widgets/status_badge.dart';
@@ -137,6 +139,11 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
   Widget build(BuildContext context) {
     final studentProvider = context.watch<StudentAttendanceProvider>();
     final auth = context.watch<AuthProvider>();
+    final repo = context.read<AttendanceRepository>();
+    final activeSession = widget.preferredClassId != null
+        ? repo.getActiveSessionForClass(widget.preferredClassId!)
+        : null;
+    final isDaring = activeSession?.mode == SessionMode.daring;
 
     return Scaffold(
       backgroundColor: Colors.black,
@@ -279,17 +286,23 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
                 children: [
                   Row(
                     children: [
-                      const Icon(Icons.my_location, color: Colors.greenAccent, size: 16),
+                      Icon(
+                        isDaring ? Icons.laptop_chromebook_rounded : Icons.my_location,
+                        color: isDaring ? Colors.lightBlueAccent : Colors.greenAccent,
+                        size: 16,
+                      ),
                       const SizedBox(width: AppDimensions.spaceXS),
                       Expanded(
                         child: Text(
-                          studentProvider.locationStatusMessage ?? 'Menyiapkan GPS...',
+                          isDaring
+                              ? 'Kuliah Daring (Meet/Zoom) • Bebas Jarak'
+                              : (studentProvider.locationStatusMessage ?? 'Menyiapkan GPS...'),
                           style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w500),
                         ),
                       ),
-                      const StatusBadge(
-                        label: '<= 30m',
-                        type: BadgeType.success,
+                      StatusBadge(
+                        label: isDaring ? 'Bebas Jarak' : '<= 30m',
+                        type: isDaring ? BadgeType.info : BadgeType.success,
                       ),
                     ],
                   ),
@@ -324,10 +337,12 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
                     color: Colors.black54,
                     borderRadius: BorderRadius.circular(AppDimensions.radiusSM),
                   ),
-                  child: const Text(
-                    'Arahkan kamera ke layar QR Dosen yang sedang aktif',
+                  child: Text(
+                    isDaring
+                        ? 'Arahkan kamera ke QR dosen di layar Google Meet / Zoom'
+                        : 'Arahkan kamera ke layar QR Dosen yang sedang aktif',
                     textAlign: TextAlign.center,
-                    style: TextStyle(color: Colors.white, fontSize: 12),
+                    style: const TextStyle(color: Colors.white, fontSize: 12),
                   ),
                 ),
                 const SizedBox(height: AppDimensions.spaceSM),
