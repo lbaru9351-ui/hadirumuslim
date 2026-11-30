@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../../../core/constants/colors.dart';
 import '../../../core/constants/dimensions.dart';
 import '../../../data/models/course_model.dart';
+import '../../../data/models/session_model.dart';
 import '../../../data/models/user_model.dart';
 import '../../../data/models/attendance_model.dart';
 import '../../../data/repositories/attendance_repository.dart';
@@ -446,6 +447,7 @@ class StudentHomeScreen extends StatelessWidget {
   ) {
     final activeSession = repo.getActiveSessionForClass(cls.id);
     final isOpen = activeSession != null;
+    final isDaring = activeSession?.mode == SessionMode.daring;
 
     return Container(
       margin: const EdgeInsets.only(bottom: AppDimensions.spaceMD),
@@ -453,7 +455,7 @@ class StudentHomeScreen extends StatelessWidget {
         color: Colors.white,
         borderRadius: BorderRadius.circular(AppDimensions.radiusLG),
         border: Border.all(
-          color: isOpen ? AppColors.primary : AppColors.border,
+          color: isOpen ? (isDaring ? const Color(0xFF0D9488) : AppColors.primary) : AppColors.border,
           width: isOpen ? 1.6 : 1.0,
         ),
       ),
@@ -483,8 +485,15 @@ class StudentHomeScreen extends StatelessWidget {
                   ),
                 ),
                 StatusBadge(
-                  label: isOpen ? 'Sesi Dibuka' : 'Belum Dibuka',
-                  type: isOpen ? BadgeType.success : BadgeType.warning,
+                  label: isOpen
+                      ? (isDaring ? 'Daring (Meet/Zoom)' : 'Sesi Dibuka (Kelas)')
+                      : 'Belum Dibuka',
+                  type: isOpen
+                      ? (isDaring ? BadgeType.info : BadgeType.success)
+                      : BadgeType.warning,
+                  icon: isOpen
+                      ? (isDaring ? Icons.laptop_chromebook_rounded : Icons.location_on_outlined)
+                      : null,
                 ),
               ],
             ),
@@ -513,12 +522,20 @@ class StudentHomeScreen extends StatelessWidget {
             // Info Ruang & Waktu dengan Ikon Jelas
             Row(
               children: [
-                const Icon(Icons.meeting_room_outlined, size: 16, color: AppColors.textMuted),
+                Icon(
+                  isDaring ? Icons.videocam_rounded : Icons.meeting_room_outlined,
+                  size: 16,
+                  color: isDaring ? const Color(0xFF0F766E) : AppColors.textMuted,
+                ),
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
-                    cls.roomName,
-                    style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                    isDaring ? 'Kuliah Daring (Meet/Zoom) • Bebas Lokasi' : cls.roomName,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: isDaring ? const Color(0xFF0F766E) : AppColors.textSecondary,
+                      fontWeight: isDaring ? FontWeight.w600 : FontWeight.normal,
+                    ),
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
@@ -545,7 +562,7 @@ class StudentHomeScreen extends StatelessWidget {
                   Expanded(
                     child: ElevatedButton.icon(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.primary,
+                        backgroundColor: isDaring ? const Color(0xFF0D9488) : AppColors.primary,
                         foregroundColor: Colors.white,
                         elevation: 0,
                         minimumSize: const Size.fromHeight(42),
@@ -553,8 +570,11 @@ class StudentHomeScreen extends StatelessWidget {
                           borderRadius: BorderRadius.circular(AppDimensions.radiusMD),
                         ),
                       ),
-                      icon: const Icon(Icons.qr_code_scanner_rounded, size: 16),
-                      label: const Text('Pindai QR', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                      icon: Icon(isDaring ? Icons.laptop_chromebook_rounded : Icons.qr_code_scanner_rounded, size: 16),
+                      label: Text(
+                        isDaring ? 'Pindai QR Daring' : 'Pindai QR',
+                        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                      ),
                       onPressed: () {
                         Navigator.of(context).push(
                           MaterialPageRoute(

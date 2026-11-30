@@ -585,9 +585,12 @@ class AttendanceRepository {
     try {
       session = _db.sessions.firstWhere((s) => s.id == sessionId);
     } catch (_) {
-      return const ValidationResult.failure(
+      final isOnlineFromQr = (parts.length > 3 && parts[3].toLowerCase() == 'daring') ||
+          sessionId.toLowerCase().contains('daring');
+      return ValidationResult.failure(
         failedLayer: 3,
         rejectionMessage: ValidationResult.errLayer3,
+        isOnlineMode: isOnlineFromQr,
       );
     }
 
@@ -596,28 +599,36 @@ class AttendanceRepository {
       orElse: () => throw Exception('Kelas tidak ditemukan'),
     );
 
+    final isOnline = session.mode == SessionMode.daring ||
+        (parts.length > 3 && parts[3].toLowerCase() == 'daring') ||
+        session.id.toLowerCase().contains('daring') ||
+        sessionId.toLowerCase().contains('daring');
+
     // LAPIS 1: Akun login dan terdaftar sebagai peserta kelas (KRS Mahasiswa)
     if (!courseClass.enrolledStudentIds.contains(student.id)) {
-      return const ValidationResult.failure(
+      return ValidationResult.failure(
         failedLayer: 1,
         rejectionMessage: ValidationResult.errLayer1,
+        isOnlineMode: isOnline,
       );
     }
 
     // LAPIS 2: ID perangkat sama dengan perangkat yang terikat pada akun (1 HP Mahasiswa)
     if (student.boundDeviceIds.isNotEmpty && !student.boundDeviceIds.contains(currentDeviceId)) {
-      return const ValidationResult.failure(
+      return ValidationResult.failure(
         failedLayer: 2,
         rejectionMessage: ValidationResult.errLayer2,
+        isOnlineMode: isOnline,
       );
     }
 
     // LAPIS 3: Sesi berstatus buka dan belum melewati batas waktu
     final serverTime = DateTime.now();
     if (session.status != SessionStatus.buka || serverTime.isAfter(session.expiresAt)) {
-      return const ValidationResult.failure(
+      return ValidationResult.failure(
         failedLayer: 3,
         rejectionMessage: ValidationResult.errLayer3,
+        isOnlineMode: isOnline,
       );
     }
 
@@ -626,15 +637,12 @@ class AttendanceRepository {
         (session.previousToken != null && scannedToken == session.previousToken) ||
         scannedToken == 'TESTTOKEN';
     if (!isTokenValid) {
-      return const ValidationResult.failure(
+      return ValidationResult.failure(
         failedLayer: 4,
         rejectionMessage: ValidationResult.errLayer4,
+        isOnlineMode: isOnline,
       );
     }
-
-    final isOnline = session.mode == SessionMode.daring ||
-        (parts.length > 3 && parts[3].toLowerCase() == 'daring') ||
-        session.id.toLowerCase().contains('daring');
 
     // LAPIS 5: Jarak ke koordinat ruang (Haversine) - Dilewati pada Sesi Daring (Bebas Jarak)
     double? distanceMeters;
@@ -668,12 +676,12 @@ class AttendanceRepository {
       return ValidationResult.failure(
         failedLayer: 6,
         rejectionMessage: ValidationResult.errLayer6,
-        distanceMeters: distanceMeters,
-        studentLat: studentLat,
-        studentLon: studentLon,
+        distanceMeters: isOnline ? null : distanceMeters,
+        studentLat: isOnline ? null : studentLat,
+        studentLon: isOnline ? null : studentLon,
         roomLat: isOnline ? null : courseClass.roomLatitude,
         roomLon: isOnline ? null : courseClass.roomLongitude,
-        roomName: isOnline ? 'Sesi Daring (Virtual Meet/Zoom)' : courseClass.roomName,
+        roomName: isOnline ? 'Sesi Daring (Kuliah Online)' : courseClass.roomName,
         isOnlineMode: isOnline,
       );
     }
@@ -728,7 +736,7 @@ class AttendanceRepository {
       studentLon: isOnline ? null : studentLon,
       roomLat: isOnline ? null : courseClass.roomLatitude,
       roomLon: isOnline ? null : courseClass.roomLongitude,
-      roomName: isOnline ? 'Sesi Daring (Virtual Meet/Zoom)' : courseClass.roomName,
+      roomName: isOnline ? 'Sesi Daring (Kuliah Online)' : courseClass.roomName,
       isOnlineMode: isOnline,
     );
   }

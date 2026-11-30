@@ -3,6 +3,7 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:provider/provider.dart';
 import '../../../core/constants/colors.dart';
 import '../../../core/constants/dimensions.dart';
+import '../../../data/models/course_model.dart';
 import '../../../data/models/session_model.dart';
 import '../../../data/repositories/attendance_repository.dart';
 import '../../providers/auth_provider.dart';
@@ -165,9 +166,21 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
     final studentProvider = context.watch<StudentAttendanceProvider>();
     final auth = context.watch<AuthProvider>();
     final repo = context.read<AttendanceRepository>();
-    final activeSession = widget.preferredClassId != null
-        ? repo.getActiveSessionForClass(widget.preferredClassId!)
-        : null;
+    SessionModel? activeSession;
+    if (widget.preferredClassId != null) {
+      activeSession = repo.getActiveSessionForClass(widget.preferredClassId!);
+    } else {
+      final myClasses = auth.currentUser != null
+          ? repo.getClassesForStudent(auth.currentUser!.id)
+          : <CourseClassModel>[];
+      for (final c in myClasses) {
+        final s = repo.getActiveSessionForClass(c.id);
+        if (s != null) {
+          activeSession = s;
+          break;
+        }
+      }
+    }
     final isDaring = activeSession?.mode == SessionMode.daring;
 
     return Scaffold(

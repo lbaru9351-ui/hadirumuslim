@@ -127,7 +127,7 @@ class ValidationResultSheet extends StatelessWidget {
                 subtitle: 'Presensi virtual via Google Meet / Zoom, sah dari lokasi mana pun',
               ),
               const SizedBox(height: AppDimensions.spaceSM),
-            ] else if (result.distanceMeters != null) ...[
+            ] else if (!result.isOnlineMode && result.distanceMeters != null) ...[
               _buildInfoRow(
                 context,
                 icon: Icons.location_on_outlined,

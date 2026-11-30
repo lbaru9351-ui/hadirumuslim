@@ -117,6 +117,18 @@ void main() {
       expect(result.isValid, isTrue);
       expect(result.isOnlineMode, isTrue);
       expect(result.distanceMeters, isNull);
+
+      final defaultDaringResult = await repo.processAttendance(
+        student: student,
+        currentDeviceId: validDeviceId,
+        qrPayload: 'ses_mob_daring|TESTTOKEN|5|daring',
+        studentLat: 5.999999,
+        studentLon: 96.999999,
+        scanStartTime: DateTime.now().subtract(const Duration(milliseconds: 1000)),
+      );
+      expect(defaultDaringResult.isValid, isTrue);
+      expect(defaultDaringResult.isOnlineMode, isTrue);
+      expect(defaultDaringResult.distanceMeters, isNull);
     });
 
     test('Kebijakan Multi-Perangkat: Dosen diizinkan 2 perangkat, Mahasiswa maks 1', () async {
