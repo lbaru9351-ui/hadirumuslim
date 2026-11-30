@@ -184,9 +184,9 @@ class LecturerProfileScreen extends StatelessWidget {
                 children: [
                   _buildInfoTile('Peran Akun', 'Dosen Pengampu / Pengajar'),
                   const Divider(height: 16),
-                  _buildInfoTile('Fakultas', user.fakultas ?? 'Fakultas Ilmu Komputer'),
+                  _buildInfoTile('Fakultas', user.fakultas),
                   const Divider(height: 16),
-                  _buildInfoTile('Program Studi', user.prodi ?? 'Informatika'),
+                  _buildInfoTile('Program Studi', user.prodi),
                   const Divider(height: 16),
                   _buildInfoTile('Institusi', 'Universitas Almuslim Bireuen'),
                 ],

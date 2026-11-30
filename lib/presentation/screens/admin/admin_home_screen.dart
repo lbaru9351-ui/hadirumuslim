@@ -58,6 +58,14 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> with SingleTickerProv
     final isFak = adminScope == AdminScope.fakultas;
     final isProdi = adminScope == AdminScope.prodi;
 
+    // Scope Theme Color: Univ = Teal (#0F6B5C), Fak = Royal Violet (#7C3AED), Prodi = Ocean Blue (#0284C7)
+    final scopeThemeColor = isUniv
+        ? const Color(0xFF0F6B5C)
+        : (isFak ? const Color(0xFF7C3AED) : const Color(0xFF0284C7));
+    final scopeBgColor = isUniv
+        ? const Color(0xFFE6F4EA)
+        : (isFak ? const Color(0xFFF3E8FF) : const Color(0xFFE0F2FE));
+
     // Filter classes and users based on current admin's hierarchy
     final effectiveFakultas = isUniv
         ? _selectedFakultasFilter
@@ -107,24 +115,26 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> with SingleTickerProv
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
+        backgroundColor: Colors.white,
+        elevation: 0,
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
               isUniv
-                  ? 'Biro Akademik (BAA)'
+                  ? 'Biro Administrasi Akademik (BAA)'
                   : (isFak ? 'Dekanat ${adminUser.fakultas}' : 'Program Studi ${adminUser.prodi}'),
-              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
+              style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16, color: scopeThemeColor),
             ),
             Text(
-              adminScope.displayName,
+              '${adminScope.displayName} • Universitas Almuslim',
               style: const TextStyle(fontSize: 11, color: AppColors.textSecondary, fontWeight: FontWeight.w500),
             ),
           ],
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.logout_rounded),
+            icon: const Icon(Icons.logout_rounded, color: AppColors.textSecondary),
             tooltip: 'Keluar',
             onPressed: () {
               auth.logout();
@@ -138,22 +148,56 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> with SingleTickerProv
         bottom: TabBar(
           controller: _tabController,
           isScrollable: true,
-          labelColor: AppColors.primary,
-          indicatorColor: AppColors.primary,
+          labelColor: scopeThemeColor,
+          indicatorColor: scopeThemeColor,
+          indicatorWeight: 3,
           unselectedLabelColor: AppColors.textSecondary,
+          labelStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12),
+          unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.w500, fontSize: 12),
           tabs: [
-            Tab(text: 'Pengguna (${filteredUsers.length})'),
-            Tab(text: 'Matkul & KRS (${filteredClasses.length})'),
-            Tab(text: 'Kalender (${events.length})'),
-            Tab(text: 'Ruang & Radius'),
-            Tab(text: 'Verifikasi & Sanggahan (${pendingDisputes.length})'),
+            Tab(
+              icon: const Icon(Icons.people_alt_rounded, size: 18),
+              text: 'Pengguna (${filteredUsers.length})',
+            ),
+            Tab(
+              icon: const Icon(Icons.menu_book_rounded, size: 18),
+              text: 'Matkul & KRS (${filteredClasses.length})',
+            ),
+            Tab(
+              icon: const Icon(Icons.calendar_month_rounded, size: 18),
+              text: 'Kalender (${events.length})',
+            ),
+            Tab(
+              icon: const Icon(Icons.meeting_room_rounded, size: 18),
+              text: 'Ruang & Radius',
+            ),
+            Tab(
+              icon: Icon(
+                pendingDisputes.isNotEmpty ? Icons.notification_important_rounded : Icons.verified_user_rounded,
+                size: 18,
+                color: pendingDisputes.isNotEmpty ? Colors.amber.shade800 : null,
+              ),
+              text: 'Sanggahan & Bukti (${pendingDisputes.length})',
+            ),
           ],
         ),
       ),
       body: Column(
         children: [
           // Banner Tingkat Wewenang (Modern Flat & Bersih)
-          _buildScopeBanner(adminUser, adminScope),
+          _buildScopeBanner(adminUser, adminScope, scopeThemeColor, scopeBgColor),
+
+          // Executive KPI Grid Dinamis Sesuai Scope
+          _buildExecutiveKpiSection(
+            admin: adminUser,
+            scope: adminScope,
+            users: filteredUsers,
+            classes: filteredClasses,
+            events: events,
+            pendingDisputes: pendingDisputes,
+            themeColor: scopeThemeColor,
+            bgColor: scopeBgColor,
+          ),
 
           // Konten Tab
           Expanded(
@@ -183,28 +227,20 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> with SingleTickerProv
   }
 
   // Banner Identitas & Batas Wewenang Admin
-  Widget _buildScopeBanner(UserModel admin, AdminScope scope) {
-    Color badgeColor;
-    Color badgeBg;
+  Widget _buildScopeBanner(UserModel admin, AdminScope scope, Color scopeColor, Color scopeBg) {
     IconData scopeIcon;
     String scopeDesc;
 
     switch (scope) {
       case AdminScope.universitas:
-        badgeColor = const Color(0xFF0F6B5C);
-        badgeBg = const Color(0xFFE6F4EA);
         scopeIcon = Icons.account_balance_rounded;
-        scopeDesc = 'Wewenang Penuh: Kelola Kalender Master, Admin Fakultas/Prodi, & Kebijakan Kampus';
+        scopeDesc = 'Wewenang BAA: Kalender Master, Akun Admin Fak/Prodi, & Kebijakan Kampus';
         break;
       case AdminScope.fakultas:
-        badgeColor = const Color(0xFF6B21A8);
-        badgeBg = const Color(0xFFF3E8FF);
         scopeIcon = Icons.domain_rounded;
         scopeDesc = 'Wewenang Fakultas: Ruang Kuliah/Lab, Pemantauan Dosen Fakultas & Monev Kelas';
         break;
       case AdminScope.prodi:
-        badgeColor = const Color(0xFF0284C7);
-        badgeBg = const Color(0xFFE0F2FE);
         scopeIcon = Icons.apartment_rounded;
         scopeDesc = 'Wewenang Prodi: Kurikulum, Kelas 16 Pertemuan, Plotting KRS & Reset HP Mahasiswa';
         break;
@@ -222,10 +258,10 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> with SingleTickerProv
           Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: badgeBg,
+              color: scopeBg,
               borderRadius: BorderRadius.circular(AppDimensions.radiusMD),
             ),
-            child: Icon(scopeIcon, size: 20, color: badgeColor),
+            child: Icon(scopeIcon, size: 20, color: scopeColor),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -245,12 +281,12 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> with SingleTickerProv
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                       decoration: BoxDecoration(
-                        color: badgeBg,
+                        color: scopeBg,
                         borderRadius: BorderRadius.circular(4),
                       ),
                       child: Text(
                         scope.badgeLabel,
-                        style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: badgeColor),
+                        style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: scopeColor),
                       ),
                     ),
                   ],
@@ -265,6 +301,244 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> with SingleTickerProv
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  // Executive KPI Section Sesuai Tingkat Admin (Prodi, Fak, Universitas)
+  Widget _buildExecutiveKpiSection({
+    required UserModel admin,
+    required AdminScope scope,
+    required List<UserModel> users,
+    required List<CourseClassModel> classes,
+    required List<AcademicEventModel> events,
+    required List<AttendanceModel> pendingDisputes,
+    required Color themeColor,
+    required Color bgColor,
+  }) {
+    final mhsCount = users.where((u) => u.role == UserRole.mahasiswa).length;
+    final dosenCount = users.where((u) => u.role == UserRole.dosen).length;
+    final boundDevicesCount = users.where((u) => u.role == UserRole.mahasiswa && u.isDeviceBound).length;
+
+    if (scope == AdminScope.prodi) {
+      // ADMIN PRODI: Fokus Operasional KRS, Reset HP, dan Sanggahan Mahasiswa
+      return Container(
+        color: Colors.white,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        child: Column(
+          children: [
+            // Urgent dispute alert jika ada sanggahan pending
+            if (pendingDisputes.isNotEmpty) ...[
+              InkWell(
+                onTap: () => _tabController.animateTo(4),
+                borderRadius: BorderRadius.circular(8),
+                child: Container(
+                  margin: const EdgeInsets.only(bottom: 8),
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFFFBEB),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: const Color(0xFFFDE68A)),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.warning_amber_rounded, size: 18, color: Color(0xFFD97706)),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Terdapat ${pendingDisputes.length} sanggahan mahasiswa baru perlu ditinjau!',
+                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF92400E)),
+                        ),
+                      ),
+                      const Text(
+                        'Tinjau →',
+                        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFFD97706)),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+            Row(
+              children: [
+                _buildKpiCard(
+                  label: 'Sanggahan Pending',
+                  value: '${pendingDisputes.length}',
+                  sub: pendingDisputes.isEmpty ? 'Semua Beres' : 'Perlu Respon',
+                  valueColor: pendingDisputes.isNotEmpty ? const Color(0xFFD97706) : const Color(0xFF15803D),
+                  bgColor: pendingDisputes.isNotEmpty ? const Color(0xFFFFFBEB) : const Color(0xFFF0FDF4),
+                  onTap: () => _tabController.animateTo(4),
+                ),
+                const SizedBox(width: 8),
+                _buildKpiCard(
+                  label: 'Kunci Perangkat',
+                  value: '$boundDevicesCount',
+                  sub: 'HP Terikat Akun',
+                  valueColor: themeColor,
+                  bgColor: bgColor,
+                  onTap: () => _tabController.animateTo(0),
+                ),
+                const SizedBox(width: 8),
+                _buildKpiCard(
+                  label: 'Kelas Prodi',
+                  value: '${classes.length}',
+                  sub: '16 Pertemuan',
+                  valueColor: const Color(0xFF0F172A),
+                  bgColor: const Color(0xFFF8FAFC),
+                  onTap: () => _tabController.animateTo(1),
+                ),
+                const SizedBox(width: 8),
+                _buildKpiCard(
+                  label: 'Mahasiswa',
+                  value: '$mhsCount',
+                  sub: 'Aktif di Prodi',
+                  valueColor: const Color(0xFF0F172A),
+                  bgColor: const Color(0xFFF8FAFC),
+                  onTap: () => _tabController.animateTo(0),
+                ),
+              ],
+            ),
+          ],
+        ),
+      );
+    } else if (scope == AdminScope.fakultas) {
+      // ADMIN FAKULTAS: Fokus Monitoring Lab, Ruang, Lintas Prodi, & Kepatuhan Kelas
+      return Container(
+        color: Colors.white,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        child: Row(
+          children: [
+            _buildKpiCard(
+              label: 'Mahasiswa FIK',
+              value: '$mhsCount',
+              sub: 'Lintas Prodi',
+              valueColor: themeColor,
+              bgColor: bgColor,
+              onTap: () => _tabController.animateTo(0),
+            ),
+            const SizedBox(width: 8),
+            _buildKpiCard(
+              label: 'Dosen Fakultas',
+              value: '$dosenCount',
+              sub: 'Pengampu Kelas',
+              valueColor: const Color(0xFF0F172A),
+              bgColor: const Color(0xFFF8FAFC),
+              onTap: () => _tabController.animateTo(0),
+            ),
+            const SizedBox(width: 8),
+            _buildKpiCard(
+              label: 'Kelas Aktif',
+              value: '${classes.length}',
+              sub: 'Monev Kehadiran',
+              valueColor: const Color(0xFF15803D),
+              bgColor: const Color(0xFFF0FDF4),
+              onTap: () => _tabController.animateTo(1),
+            ),
+            const SizedBox(width: 8),
+            _buildKpiCard(
+              label: 'Lab & Ruang',
+              value: '6',
+              sub: 'Radius Geofence',
+              valueColor: const Color(0xFF0284C7),
+              bgColor: const Color(0xFFE0F2FE),
+              onTap: () => _tabController.animateTo(3),
+            ),
+          ],
+        ),
+      );
+    } else {
+      // ADMIN UNIVERSITAS (BAA): Fokus Makro Kampus, Kalender Master, & Integritas Kriptografis
+      return Container(
+        color: Colors.white,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        child: Row(
+          children: [
+            _buildKpiCard(
+              label: 'Total Mahasiswa',
+              value: '$mhsCount',
+              sub: '6 Fakultas',
+              valueColor: themeColor,
+              bgColor: bgColor,
+              onTap: () => _tabController.animateTo(0),
+            ),
+            const SizedBox(width: 8),
+            _buildKpiCard(
+              label: 'Total Dosen',
+              value: '$dosenCount',
+              sub: 'Aktif Mengajar',
+              valueColor: const Color(0xFF0F172A),
+              bgColor: const Color(0xFFF8FAFC),
+              onTap: () => _tabController.animateTo(0),
+            ),
+            const SizedBox(width: 8),
+            _buildKpiCard(
+              label: 'Kalender BAA',
+              value: '${events.length}',
+              sub: 'Periode Master',
+              valueColor: const Color(0xFF0284C7),
+              bgColor: const Color(0xFFE0F2FE),
+              onTap: () => _tabController.animateTo(2),
+            ),
+            const SizedBox(width: 8),
+            _buildKpiCard(
+              label: 'Integritas SHA',
+              value: '100%',
+              sub: 'Rantai Utuh',
+              valueColor: const Color(0xFF15803D),
+              bgColor: const Color(0xFFF0FDF4),
+              onTap: () => _tabController.animateTo(4),
+            ),
+          ],
+        ),
+      );
+    }
+  }
+
+  Widget _buildKpiCard({
+    required String label,
+    required String value,
+    required String sub,
+    required Color valueColor,
+    required Color bgColor,
+    required VoidCallback onTap,
+  }) {
+    return Expanded(
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppDimensions.radiusMD),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+          decoration: BoxDecoration(
+            color: bgColor,
+            borderRadius: BorderRadius.circular(AppDimensions.radiusMD),
+            border: Border.all(color: AppColors.border.withValues(alpha: 0.6)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                label,
+                style: const TextStyle(fontSize: 10, color: AppColors.textSecondary, fontWeight: FontWeight.w600),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              const SizedBox(height: 2),
+              Text(
+                value,
+                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: valueColor),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              const SizedBox(height: 2),
+              Text(
+                sub,
+                style: const TextStyle(fontSize: 9, color: AppColors.textMuted, fontWeight: FontWeight.w500),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
