@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../../../core/constants/colors.dart';
@@ -30,6 +31,10 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> with SingleTickerProv
   final TextEditingController _courseSearchController = TextEditingController();
   String _selectedDayFilter = 'Semua';
 
+  // Ruang & Radius Search & Filter State
+  final TextEditingController _roomSearchController = TextEditingController();
+  String _selectedRoomTypeFilter = 'Semua';
+
   // Verifikasi Bukti Presensi State
   final TextEditingController _proofVerifyController = TextEditingController();
   Map<String, dynamic>? _proofVerificationResult;
@@ -45,6 +50,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> with SingleTickerProv
     _tabController.dispose();
     _proofVerifyController.dispose();
     _courseSearchController.dispose();
+    _roomSearchController.dispose();
     super.dispose();
   }
 
@@ -1858,10 +1864,35 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> with SingleTickerProv
         ? const Color(0xFFE6F4EA)
         : (isFak ? const Color(0xFFF3E8FF) : const Color(0xFFE0F2FE));
 
+    // Filter Logic
+    final query = _roomSearchController.text.trim().toLowerCase();
+    final filteredRooms = classes.where((c) {
+      if (_selectedRoomTypeFilter == 'Lab Komputer' && !c.roomName.toLowerCase().contains('lab')) {
+        return false;
+      }
+      if (_selectedRoomTypeFilter == 'Ruang Kuliah' && c.roomName.toLowerCase().contains('lab')) {
+        return false;
+      }
+      if (query.isNotEmpty) {
+        final matchRoom = c.roomName.toLowerCase().contains(query);
+        final matchCourse = c.courseName.toLowerCase().contains(query);
+        final matchCode = c.courseCode.toLowerCase().contains(query);
+        final matchProdi = c.prodi.toLowerCase().contains(query);
+        final matchFakultas = c.fakultas.toLowerCase().contains(query);
+        if (!matchRoom && !matchCourse && !matchCode && !matchProdi && !matchFakultas) {
+          return false;
+        }
+      }
+      return true;
+    }).toList();
+
+    final labCount = classes.where((c) => c.roomName.toLowerCase().contains('lab')).length;
+    final classRoomCount = classes.length - labCount;
+
     return ListView(
       padding: const EdgeInsets.fromLTRB(AppDimensions.spaceMD, AppDimensions.spaceMD, AppDimensions.spaceMD, 80),
       children: [
-        // Top Geofence Status Summary
+        // 1. Top Geofence Status KPI Bar
         Container(
           margin: const EdgeInsets.only(bottom: 12),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -1898,7 +1929,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> with SingleTickerProv
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      '${classes.length} Ruang Terdaftar • Radius Default 30 Meter',
+                      '${classes.length} Titik Ruang • Radius Standar 30m Aktif',
                       style: const TextStyle(fontSize: 11, color: Color(0xFF64748B), fontWeight: FontWeight.w500),
                     ),
                   ],
@@ -1911,7 +1942,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> with SingleTickerProv
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: const Text(
-                  'GEOFENCE AKTIF',
+                  'GPS AKTIF',
                   style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, color: Color(0xFF15803D)),
                 ),
               ),
@@ -1919,8 +1950,70 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> with SingleTickerProv
           ),
         ),
 
-        // List of Room / Class Cards
-        if (classes.isEmpty)
+        // 2. Search Bar & Filter Kategori Ruang
+        Container(
+          margin: const EdgeInsets.only(bottom: 12),
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: const Color(0xFFE2E8F0)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Search Input Field
+              Container(
+                height: 42,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF8FAFC),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: const Color(0xFFCBD5E1)),
+                ),
+                child: TextField(
+                  controller: _roomSearchController,
+                  onChanged: (_) => setState(() {}),
+                  style: const TextStyle(fontSize: 13),
+                  decoration: InputDecoration(
+                    hintText: 'Cari ruang, gedung, atau mata kuliah...',
+                    hintStyle: const TextStyle(fontSize: 12, color: AppColors.textMuted),
+                    prefixIcon: const Icon(Icons.search_rounded, size: 18, color: AppColors.textSecondary),
+                    suffixIcon: _roomSearchController.text.isNotEmpty
+                        ? IconButton(
+                            icon: const Icon(Icons.clear_rounded, size: 16),
+                            onPressed: () {
+                              setState(() {
+                                _roomSearchController.clear();
+                              });
+                            },
+                          )
+                        : null,
+                    border: InputBorder.none,
+                    contentPadding: const EdgeInsets.symmetric(vertical: 10),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+
+              // Filter Chips
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    _buildRoomFilterChip('Semua', 'Semua (${classes.length})', themeColor),
+                    const SizedBox(width: 6),
+                    _buildRoomFilterChip('Lab Komputer', 'Lab Komputer ($labCount)', themeColor),
+                    const SizedBox(width: 6),
+                    _buildRoomFilterChip('Ruang Kuliah', 'Ruang Kuliah ($classRoomCount)', themeColor),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+
+        // 3. List of Room / Class Cards
+        if (filteredRooms.isEmpty)
           Container(
             padding: const EdgeInsets.all(32),
             decoration: BoxDecoration(
@@ -1928,21 +2021,39 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> with SingleTickerProv
               borderRadius: BorderRadius.circular(12),
               border: Border.all(color: const Color(0xFFE2E8F0)),
             ),
-            child: const Center(
+            child: Center(
               child: Column(
                 children: [
-                  Icon(Icons.meeting_room_outlined, size: 48, color: AppColors.textMuted),
-                  SizedBox(height: 12),
-                  Text(
-                    'Belum ada data ruang kelas',
+                  const Icon(Icons.meeting_room_outlined, size: 48, color: AppColors.textMuted),
+                  const SizedBox(height: 12),
+                  const Text(
+                    'Tidak ada ruang kelas yang sesuai',
                     style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
+                  ),
+                  const SizedBox(height: 4),
+                  const Text(
+                    'Coba sesuaikan kata kunci pencarian atau ganti filter ruang.',
+                    style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 12),
+                  OutlinedButton(
+                    onPressed: () {
+                      setState(() {
+                        _roomSearchController.clear();
+                        _selectedRoomTypeFilter = 'Semua';
+                      });
+                    },
+                    child: const Text('Reset Pencarian', style: TextStyle(fontSize: 12)),
                   ),
                 ],
               ),
             ),
           )
         else
-          ...classes.map((cls) {
+          ...filteredRooms.map((cls) {
+            final isLab = cls.roomName.toLowerCase().contains('lab');
+
             return Container(
               margin: const EdgeInsets.only(bottom: 12),
               decoration: BoxDecoration(
@@ -1970,24 +2081,35 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> with SingleTickerProv
                     ),
                     child: Row(
                       children: [
-                        // Course Code / Class Badge
+                        // Room Category Pill
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                           decoration: BoxDecoration(
-                            color: themeBg,
+                            color: isLab ? const Color(0xFFEDE9FE) : const Color(0xFFE0F2FE),
                             borderRadius: BorderRadius.circular(6),
                           ),
-                          child: Text(
-                            cls.courseCode.isNotEmpty ? cls.courseCode : 'KELAS',
-                            style: TextStyle(
-                              fontWeight: FontWeight.w800,
-                              color: themeColor,
-                              fontSize: 11,
-                              fontFamily: 'monospace',
-                            ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                isLab ? Icons.computer_rounded : Icons.meeting_room_rounded,
+                                size: 12,
+                                color: isLab ? const Color(0xFF7C3AED) : const Color(0xFF0284C7),
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                isLab ? 'LABORATORIUM' : 'RUANG KULIAH',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w800,
+                                  color: isLab ? const Color(0xFF7C3AED) : const Color(0xFF0284C7),
+                                  fontSize: 10,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                         const SizedBox(width: 6),
+                        // Class Pill
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                           decoration: BoxDecoration(
@@ -2036,7 +2158,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> with SingleTickerProv
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        // Course Name (Direct child of Column, wraps naturally without overflowing)
+                        // Course Name (Wraps naturally to multiple lines, zero overflow)
                         Text(
                           cls.courseName,
                           style: const TextStyle(
@@ -2048,7 +2170,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> with SingleTickerProv
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          'Program Studi ${cls.prodi} • ${cls.fakultas}',
+                          'Kode: ${cls.courseCode} • Program Studi ${cls.prodi}',
                           style: const TextStyle(fontSize: 11, color: Color(0xFF64748B), fontWeight: FontWeight.w500),
                         ),
                         const SizedBox(height: 12),
@@ -2073,7 +2195,11 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> with SingleTickerProv
                                       color: themeBg,
                                       borderRadius: BorderRadius.circular(6),
                                     ),
-                                    child: Icon(Icons.meeting_room_rounded, size: 16, color: themeColor),
+                                    child: Icon(
+                                      isLab ? Icons.computer_rounded : Icons.meeting_room_rounded,
+                                      size: 16,
+                                      color: themeColor,
+                                    ),
                                   ),
                                   const SizedBox(width: 8),
                                   Expanded(
@@ -2081,7 +2207,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> with SingleTickerProv
                                       crossAxisAlignment: CrossAxisAlignment.start,
                                       children: [
                                         const Text(
-                                          'Ruang & Lokasi Kuliah',
+                                          'Nama Ruang & Lokasi Gedung',
                                           style: TextStyle(fontSize: 10, color: Color(0xFF64748B), fontWeight: FontWeight.w500),
                                         ),
                                         Text(
@@ -2103,7 +2229,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> with SingleTickerProv
                               // Latitude & Longitude Dual-Column Grid
                               Row(
                                 children: [
-                                  // Latitude
+                                  // Latitude Box
                                   Expanded(
                                     child: Container(
                                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
@@ -2140,7 +2266,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> with SingleTickerProv
                                     ),
                                   ),
                                   const SizedBox(width: 8),
-                                  // Longitude
+                                  // Longitude Box
                                   Expanded(
                                     child: Container(
                                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
@@ -2217,6 +2343,60 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> with SingleTickerProv
                         ),
                         const SizedBox(height: 10),
 
+                        // Action Buttons: Salin Titik & Ubah Radius
+                        Row(
+                          children: [
+                            Expanded(
+                              flex: 1,
+                              child: OutlinedButton.icon(
+                                style: OutlinedButton.styleFrom(
+                                  padding: const EdgeInsets.symmetric(vertical: 8),
+                                  side: const BorderSide(color: Color(0xFFCBD5E1)),
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                ),
+                                icon: const Icon(Icons.copy_rounded, size: 14, color: Color(0xFF475569)),
+                                label: const Text(
+                                  'Salin GPS',
+                                  style: TextStyle(fontSize: 11.5, color: Color(0xFF334155), fontWeight: FontWeight.w600),
+                                ),
+                                onPressed: () {
+                                  Clipboard.setData(
+                                    ClipboardData(text: '${cls.roomLatitude}, ${cls.roomLongitude}'),
+                                  );
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text('Koordinat ${cls.roomName} disalin ke clipboard!'),
+                                      duration: const Duration(seconds: 2),
+                                    ),
+                                  );
+                                },
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              flex: 1,
+                              child: ElevatedButton.icon(
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: themeColor,
+                                  foregroundColor: Colors.white,
+                                  elevation: 0,
+                                  padding: const EdgeInsets.symmetric(vertical: 8),
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                ),
+                                icon: const Icon(Icons.edit_location_alt_rounded, size: 15),
+                                label: const Text(
+                                  'Ubah Radius',
+                                  style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700),
+                                ),
+                                onPressed: () {
+                                  _showEditRoomLocationDialog(context, cls, repo, themeColor);
+                                },
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+
                         // Catatan Validasi Geofence
                         Container(
                           padding: const EdgeInsets.all(10),
@@ -2247,6 +2427,272 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> with SingleTickerProv
             );
           }),
       ],
+    );
+  }
+
+  Widget _buildRoomFilterChip(String filterKey, String label, Color themeColor) {
+    final isSelected = _selectedRoomTypeFilter == filterKey;
+    return InkWell(
+      onTap: () {
+        setState(() {
+          _selectedRoomTypeFilter = filterKey;
+        });
+      },
+      borderRadius: BorderRadius.circular(20),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        decoration: BoxDecoration(
+          color: isSelected ? themeColor : const Color(0xFFF1F5F9),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: isSelected ? themeColor : const Color(0xFFE2E8F0),
+          ),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 11,
+            fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+            color: isSelected ? Colors.white : const Color(0xFF475569),
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _showEditRoomLocationDialog(
+    BuildContext context,
+    CourseClassModel cls,
+    AttendanceRepository repo,
+    Color themeColor,
+  ) {
+    final roomNameController = TextEditingController(text: cls.roomName);
+    final latController = TextEditingController(text: cls.roomLatitude.toString());
+    final lonController = TextEditingController(text: cls.roomLongitude.toString());
+    double selectedRadius = cls.roomRadiusMeters;
+
+    showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (context, setDialogState) {
+          return AlertDialog(
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            title: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: themeColor.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Icon(Icons.edit_location_alt_rounded, color: themeColor, size: 22),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Ubah Lokasi & Radius',
+                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                      ),
+                      Text(
+                        '${cls.courseName} (${cls.className})',
+                        style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('Nama Ruang & Gedung:', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                  const SizedBox(height: 6),
+                  TextField(
+                    controller: roomNameController,
+                    style: const TextStyle(fontSize: 13),
+                    decoration: InputDecoration(
+                      hintText: 'Misal: Lab Komputer 2 (Gedung Timur)',
+                      prefixIcon: const Icon(Icons.meeting_room_outlined, size: 18),
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+
+                  // Preset Gedung Kampus Cepat
+                  const Text('Pilih Titik Kampus Cepat:', style: TextStyle(fontSize: 11, color: AppColors.textSecondary, fontWeight: FontWeight.w600)),
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      ActionChip(
+                        avatar: const Icon(Icons.place_rounded, size: 14),
+                        label: const Text('Lab Komputer (Gedung Timur)', style: TextStyle(fontSize: 10.5)),
+                        onPressed: () {
+                          setDialogState(() {
+                            latController.text = '5.197820';
+                            lonController.text = '96.702950';
+                          });
+                        },
+                      ),
+                      ActionChip(
+                        avatar: const Icon(Icons.place_rounded, size: 14),
+                        label: const Text('Ruang Kuliah (Gedung Terpadu)', style: TextStyle(fontSize: 10.5)),
+                        onPressed: () {
+                          setDialogState(() {
+                            latController.text = '5.198100';
+                            lonController.text = '96.703100';
+                          });
+                        },
+                      ),
+                      ActionChip(
+                        avatar: const Icon(Icons.place_rounded, size: 14),
+                        label: const Text('Gedung BAA / Rektorat', style: TextStyle(fontSize: 10.5)),
+                        onPressed: () {
+                          setDialogState(() {
+                            latController.text = '5.198500';
+                            lonController.text = '96.703500';
+                          });
+                        },
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+
+                  // Lat & Lon Fields
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text('Latitude GPS:', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                            const SizedBox(height: 6),
+                            TextField(
+                              controller: latController,
+                              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                              style: const TextStyle(fontSize: 12, fontFamily: 'monospace'),
+                              decoration: InputDecoration(
+                                prefixIcon: const Icon(Icons.location_on_outlined, size: 16),
+                                contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+                                border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text('Longitude GPS:', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                            const SizedBox(height: 6),
+                            TextField(
+                              controller: lonController,
+                              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                              style: const TextStyle(fontSize: 12, fontFamily: 'monospace'),
+                              decoration: InputDecoration(
+                                prefixIcon: const Icon(Icons.explore_outlined, size: 16),
+                                contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+                                border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+
+                  // Radius Selection
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text('Radius Validasi Geofence:', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFDCFCE7),
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Text(
+                          '${selectedRadius.toInt()} Meter',
+                          style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Color(0xFF15803D)),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 6,
+                    children: [15.0, 25.0, 30.0, 50.0, 100.0].map((r) {
+                      final isSel = selectedRadius == r;
+                      return ChoiceChip(
+                        label: Text('${r.toInt()}m', style: TextStyle(fontSize: 11, fontWeight: isSel ? FontWeight.w700 : FontWeight.w500)),
+                        selected: isSel,
+                        selectedColor: themeColor.withValues(alpha: 0.2),
+                        onSelected: (val) {
+                          if (val) {
+                            setDialogState(() {
+                              selectedRadius = r;
+                            });
+                          }
+                        },
+                      );
+                    }).toList(),
+                  ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('Batal'),
+              ),
+              ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: themeColor,
+                  foregroundColor: Colors.white,
+                ),
+                icon: const Icon(Icons.check_rounded, size: 16),
+                label: const Text('Simpan Lokasi'),
+                onPressed: () {
+                  final newLat = double.tryParse(latController.text.trim()) ?? cls.roomLatitude;
+                  final newLon = double.tryParse(lonController.text.trim()) ?? cls.roomLongitude;
+                  final newRoomName = roomNameController.text.trim().isNotEmpty
+                      ? roomNameController.text.trim()
+                      : cls.roomName;
+
+                  repo.updateClassRoomLocation(
+                    classId: cls.id,
+                    roomName: newRoomName,
+                    roomLatitude: newLat,
+                    roomLongitude: newLon,
+                    roomRadiusMeters: selectedRadius,
+                  );
+
+                  Navigator.pop(ctx);
+                  setState(() {});
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text('Lokasi & Radius ${cls.courseName} berhasil diperbarui!'),
+                      backgroundColor: const Color(0xFF15803D),
+                    ),
+                  );
+                },
+              ),
+            ],
+          );
+        },
+      ),
     );
   }
 

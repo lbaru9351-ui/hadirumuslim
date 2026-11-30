@@ -159,6 +159,37 @@ class AttendanceRepository {
     }
   }
 
+  void updateClassRoomLocation({
+    required String classId,
+    required String roomName,
+    required double roomLatitude,
+    required double roomLongitude,
+    required double roomRadiusMeters,
+  }) {
+    final classIdx = _db.classes.indexWhere((c) => c.id == classId);
+    if (classIdx != -1) {
+      final existing = _db.classes[classIdx];
+      _db.classes[classIdx] = CourseClassModel(
+        id: existing.id,
+        courseCode: existing.courseCode,
+        courseName: existing.courseName,
+        className: existing.className,
+        sks: existing.sks,
+        lecturerId: existing.lecturerId,
+        lecturerName: existing.lecturerName,
+        roomName: roomName,
+        roomLatitude: roomLatitude,
+        roomLongitude: roomLongitude,
+        roomRadiusMeters: roomRadiusMeters,
+        scheduleDay: existing.scheduleDay,
+        scheduleTime: existing.scheduleTime,
+        enrolledStudentIds: existing.enrolledStudentIds,
+        prodi: existing.prodi,
+        fakultas: existing.fakultas,
+      );
+    }
+  }
+
   List<AcademicEventModel> getAcademicCalendar() => _db.academicEvents;
 
   void addAcademicEvent(AcademicEventModel event) {
