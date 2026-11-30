@@ -263,10 +263,10 @@ class MockDatabase {
       ),
     ]);
 
-    // 4. Sesi Contoh (Pertemuan 7 - Luring)
+    // 4. Sesi Contoh (Sesi Luring & Sesi Daring Aktif)
     final now = DateTime.now();
     final sampleToken = _generateRandomToken();
-    sessions.add(
+    sessions.addAll([
       SessionModel(
         id: 'ses_rpl_p7',
         classId: 'cls_rpl_a',
@@ -284,7 +284,24 @@ class MockDatabase {
         totalStudents: 3,
         attendedCount: 1,
       ),
-    );
+      SessionModel(
+        id: 'ses_mob_daring',
+        classId: 'cls_mob_b',
+        courseName: 'Pemrograman Mobile',
+        className: 'Kelas B',
+        meetingNumber: 5,
+        sessionDate: now,
+        openedAt: now.subtract(const Duration(minutes: 5)),
+        expiresAt: now.add(const Duration(minutes: 60)),
+        mode: SessionMode.daring,
+        status: SessionStatus.buka,
+        currentToken: sampleToken,
+        previousToken: null,
+        tokenLastUpdatedAt: now,
+        totalStudents: 2,
+        attendedCount: 0,
+      ),
+    ]);
 
     // 5. Data Kehadiran Mahasiswa dengan Kode Bukti & Rantai Hash Kriptografis
     // A. Kehadiran M Hafizh (Hadir via QR - Sah & Memiliki Kode Bukti Digital)

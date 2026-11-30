@@ -1292,7 +1292,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> with SingleTickerProv
                         children: [
                           // Kode Matkul
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                             decoration: BoxDecoration(
                               color: themeBg,
                               borderRadius: BorderRadius.circular(6),
@@ -1307,7 +1307,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> with SingleTickerProv
                               ),
                             ),
                           ),
-                          const SizedBox(width: 6),
+                          const SizedBox(width: 5),
 
                           // SKS Badge
                           Container(
@@ -1321,11 +1321,11 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> with SingleTickerProv
                               style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 10, color: Color(0xFF475569)),
                             ),
                           ),
-                          const SizedBox(width: 6),
+                          const SizedBox(width: 5),
 
                           // Kelas Badge
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                             decoration: BoxDecoration(
                               color: const Color(0xFF0F172A),
                               borderRadius: BorderRadius.circular(6),
@@ -1335,33 +1335,41 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> with SingleTickerProv
                               style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 10, color: Colors.white),
                             ),
                           ),
-                          const Spacer(),
+                          const SizedBox(width: 6),
 
-                          // Peserta KRS Badge
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                            decoration: BoxDecoration(
-                              color: enrolledCount > 0 ? const Color(0xFFDCFCE7) : const Color(0xFFF1F5F9),
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  Icons.people_alt_rounded,
-                                  size: 13,
-                                  color: enrolledCount > 0 ? const Color(0xFF15803D) : const Color(0xFF64748B),
+                          // Peserta KRS Badge (Expanded right-aligned to prevent any overflow)
+                          Expanded(
+                            child: Align(
+                              alignment: Alignment.centerRight,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                decoration: BoxDecoration(
+                                  color: enrolledCount > 0 ? const Color(0xFFDCFCE7) : const Color(0xFFF1F5F9),
+                                  borderRadius: BorderRadius.circular(12),
                                 ),
-                                const SizedBox(width: 4),
-                                Text(
-                                  '$enrolledCount Peserta KRS',
-                                  style: TextStyle(
-                                    fontSize: 10.5,
-                                    fontWeight: FontWeight.w700,
-                                    color: enrolledCount > 0 ? const Color(0xFF15803D) : const Color(0xFF64748B),
-                                  ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      Icons.people_alt_rounded,
+                                      size: 13,
+                                      color: enrolledCount > 0 ? const Color(0xFF15803D) : const Color(0xFF64748B),
+                                    ),
+                                    const SizedBox(width: 4),
+                                    Flexible(
+                                      child: Text(
+                                        '$enrolledCount Peserta KRS',
+                                        style: TextStyle(
+                                          fontSize: 10.5,
+                                          fontWeight: FontWeight.w700,
+                                          color: enrolledCount > 0 ? const Color(0xFF15803D) : const Color(0xFF64748B),
+                                        ),
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ),
+                                  ],
                                 ),
-                              ],
+                              ),
                             ),
                           ),
                         ],
@@ -1491,6 +1499,8 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> with SingleTickerProv
                                   label: const Text(
                                     'Tugaskan Dosen',
                                     style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                                    overflow: TextOverflow.ellipsis,
+                                    maxLines: 1,
                                   ),
                                   onPressed: () {
                                     _showAssignLecturerDialog(context, cls, repo, allLecturers);
@@ -1512,6 +1522,8 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> with SingleTickerProv
                                   label: Text(
                                     'Kelola KRS ($enrolledCount)',
                                     style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                                    overflow: TextOverflow.ellipsis,
+                                    maxLines: 1,
                                   ),
                                   onPressed: () {
                                     _showManageKrsDialog(context, cls, repo, allStudents);
@@ -1528,7 +1540,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> with SingleTickerProv
               );
             }),
           ],
-          const SizedBox(height: 84),
+          const SizedBox(height: 100),
         ],
       ),
     );
@@ -1960,7 +1972,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> with SingleTickerProv
     final classRoomCount = classes.length - labCount;
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(AppDimensions.spaceMD, AppDimensions.spaceMD, AppDimensions.spaceMD, 80),
+      padding: const EdgeInsets.fromLTRB(AppDimensions.spaceMD, AppDimensions.spaceMD, AppDimensions.spaceMD, 100),
       children: [
         // 1. Top Geofence Status KPI Bar
         Container(
@@ -2195,26 +2207,28 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> with SingleTickerProv
                             ),
                           ),
                         ),
-                        const SizedBox(width: 8),
-                        const Spacer(),
-                        // Fakultas Badge (Flexible to prevent right overflow)
-                        Flexible(
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(6),
-                              border: Border.all(color: const Color(0xFFCBD5E1)),
-                            ),
-                            child: Text(
-                              cls.fakultas,
-                              style: const TextStyle(
-                                fontSize: 10,
-                                fontWeight: FontWeight.w600,
-                                color: Color(0xFF475569),
+                        const SizedBox(width: 6),
+                        // Fakultas Badge (Expanded right-aligned, 100% immune to overflow)
+                        Expanded(
+                          child: Align(
+                            alignment: Alignment.centerRight,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(6),
+                                border: Border.all(color: const Color(0xFFCBD5E1)),
                               ),
-                              overflow: TextOverflow.ellipsis,
-                              maxLines: 1,
+                              child: Text(
+                                cls.fakultas,
+                                style: const TextStyle(
+                                  fontSize: 9.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: Color(0xFF475569),
+                                ),
+                                overflow: TextOverflow.ellipsis,
+                                maxLines: 1,
+                              ),
                             ),
                           ),
                         ),
@@ -2428,6 +2442,8 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> with SingleTickerProv
                                 label: const Text(
                                   'Salin GPS',
                                   style: TextStyle(fontSize: 11.5, color: Color(0xFF334155), fontWeight: FontWeight.w600),
+                                  overflow: TextOverflow.ellipsis,
+                                  maxLines: 1,
                                 ),
                                 onPressed: () {
                                   Clipboard.setData(
@@ -2457,6 +2473,8 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> with SingleTickerProv
                                 label: const Text(
                                   'Ubah Radius',
                                   style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700),
+                                  overflow: TextOverflow.ellipsis,
+                                  maxLines: 1,
                                 ),
                                 onPressed: () {
                                   _showEditRoomLocationDialog(context, cls, repo, themeColor);

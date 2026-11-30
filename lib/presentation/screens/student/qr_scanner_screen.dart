@@ -96,7 +96,7 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
 
   // Simulasi pemindaian untuk lingkungan Emulator/Desktop yang tidak memiliki kamera fisik
   void _simulateScanDialog() {
-    final controller = TextEditingController(text: 'ses_rpl_p7|TESTTOKEN|7');
+    final controller = TextEditingController(text: 'ses_mob_daring|TESTTOKEN|5|daring');
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -106,14 +106,39 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
-              'Gunakan simulasi ini untuk menguji 7 lapis validasi tanpa kamera fisik:',
+              'Pilih skenario atau masukkan payload QR untuk menguji validasi:',
               style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                ActionChip(
+                  avatar: const Icon(Icons.laptop_chromebook_rounded, size: 16, color: Color(0xFF15803D)),
+                  label: const Text('Sesi Daring (Online)', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                  backgroundColor: const Color(0xFFDCFCE7),
+                  onPressed: () {
+                    Navigator.pop(ctx);
+                    _handleBarcodePayload('ses_mob_daring|TESTTOKEN|5|daring');
+                  },
+                ),
+                ActionChip(
+                  avatar: const Icon(Icons.meeting_room_rounded, size: 16, color: Color(0xFF0284C7)),
+                  label: const Text('Sesi Luring (Tatap Muka)', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                  backgroundColor: const Color(0xFFE0F2FE),
+                  onPressed: () {
+                    Navigator.pop(ctx);
+                    _handleBarcodePayload('ses_rpl_p7|TESTTOKEN|7|luring');
+                  },
+                ),
+              ],
             ),
             const SizedBox(height: 12),
             TextField(
               controller: controller,
               decoration: const InputDecoration(
-                labelText: 'Payload QR (sessionId|token|meeting)',
+                labelText: 'Payload QR Manual (sessionId|token|meeting)',
               ),
             ),
           ],
@@ -295,13 +320,13 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
                       Expanded(
                         child: Text(
                           isDaring
-                              ? 'Kuliah Daring (Meet/Zoom) • Bebas Jarak'
+                              ? 'Kuliah Daring (Meet/Zoom) • Bebas Lokasi'
                               : (studentProvider.locationStatusMessage ?? 'Menyiapkan GPS...'),
                           style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w500),
                         ),
                       ),
                       StatusBadge(
-                        label: isDaring ? 'Bebas Jarak' : '<= 30m',
+                        label: isDaring ? 'Bebas Lokasi' : '<= 30m',
                         type: isDaring ? BadgeType.info : BadgeType.success,
                       ),
                     ],

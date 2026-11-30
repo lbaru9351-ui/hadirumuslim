@@ -419,7 +419,7 @@ class AttendanceHistoryScreen extends StatelessWidget {
                   ),
                   const SizedBox(width: 4),
                   Text(
-                    item.isOnlineMode ? 'Daring (Bebas Jarak)' : 'Jarak: ${item.distanceMeters.toStringAsFixed(1)} m',
+                    item.isOnlineMode ? 'Daring (Kuliah Online)' : 'Jarak: ${item.distanceMeters.toStringAsFixed(1)} m',
                     style: TextStyle(
                       fontSize: 11,
                       color: item.isOnlineMode ? const Color(0xFF0284C7) : AppColors.textSecondary,

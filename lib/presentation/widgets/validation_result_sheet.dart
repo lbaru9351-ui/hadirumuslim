@@ -121,10 +121,10 @@ class ValidationResultSheet extends StatelessWidget {
             if (result.isOnlineMode) ...[
               _buildInfoRow(
                 context,
-                icon: Icons.cloud_done_rounded,
-                title: 'Validasi Geofencing Ruang',
-                value: 'Bebas Jarak (Daring)',
-                subtitle: 'Radius fisik ruang kelas tidak diberlakukan pada sesi kuliah online',
+                icon: Icons.laptop_chromebook_rounded,
+                title: 'Metode Presensi',
+                value: 'Daring (Kuliah Online)',
+                subtitle: 'Presensi virtual via Google Meet / Zoom, sah dari lokasi mana pun',
               ),
               const SizedBox(height: AppDimensions.spaceSM),
             ] else if (result.distanceMeters != null) ...[
@@ -227,7 +227,7 @@ class ValidationResultSheet extends StatelessWidget {
                     borderRadius: BorderRadius.circular(6),
                   ),
                   child: const Text(
-                    'Bebas Jarak',
+                    'Bebas Lokasi',
                     style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: Colors.white),
                   ),
                 ),
@@ -260,7 +260,7 @@ class ValidationResultSheet extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Tidak Terdeteksi Jarak Fisik',
+                            'Presensi Virtual Bebas Lokasi',
                             style: TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.w700,
@@ -269,7 +269,7 @@ class ValidationResultSheet extends StatelessWidget {
                           ),
                           SizedBox(height: 2),
                           Text(
-                            'Pemeriksaan radius GPS dilewati otomatis untuk kuliah virtual (Google Meet / Zoom).',
+                            'Perkuliahan diselenggarakan secara online. Mahasiswa dapat melakukan presensi dari mana saja.',
                             style: TextStyle(
                               fontSize: 11,
                               color: Color(0xFF475569),
