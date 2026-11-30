@@ -1402,21 +1402,33 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> with SingleTickerProv
                                 ),
                                 const Divider(height: 12, color: Color(0xFFE2E8F0)),
 
-                                // Row 2: Jadwal & Ruang Kuliah
+                                // Row 2: Jadwal Perkuliahan
                                 Row(
                                   children: [
                                     const Icon(Icons.access_time_filled_rounded, size: 14, color: Color(0xFF64748B)),
                                     const SizedBox(width: 6),
-                                    Text(
-                                      '${cls.scheduleDay}, ${cls.scheduleTime} WIB',
-                                      style: const TextStyle(fontSize: 11.5, color: Color(0xFF334155), fontWeight: FontWeight.w600),
+                                    Expanded(
+                                      child: Text(
+                                        '${cls.scheduleDay}, ${cls.scheduleTime.replaceAll('WIB', '').trim()} WIB',
+                                        style: const TextStyle(fontSize: 11.5, color: Color(0xFF334155), fontWeight: FontWeight.w600),
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
                                     ),
-                                    const Spacer(),
+                                  ],
+                                ),
+                                const SizedBox(height: 6),
+
+                                // Row 3: Ruang Kuliah & Radius
+                                Row(
+                                  children: [
                                     const Icon(Icons.meeting_room_rounded, size: 14, color: Color(0xFF64748B)),
-                                    const SizedBox(width: 4),
-                                    Text(
-                                      cls.roomName,
-                                      style: const TextStyle(fontSize: 11.5, color: Color(0xFF334155), fontWeight: FontWeight.w600),
+                                    const SizedBox(width: 6),
+                                    Expanded(
+                                      child: Text(
+                                        '${cls.roomName} • Radius ${cls.roomRadiusMeters.toInt()}m',
+                                        style: const TextStyle(fontSize: 11.5, color: Color(0xFF334155), fontWeight: FontWeight.w600),
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
                                     ),
                                   ],
                                 ),
@@ -1478,7 +1490,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> with SingleTickerProv
               );
             }),
           ],
-          const SizedBox(height: 40),
+          const SizedBox(height: 84),
         ],
       ),
     );
