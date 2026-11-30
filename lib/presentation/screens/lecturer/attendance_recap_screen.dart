@@ -413,7 +413,12 @@ class _AttendanceRecapScreenState extends State<AttendanceRecapScreen> with Sing
     LecturerSessionProvider provider,
     String lecturerName,
   ) {
-    AttendanceStatus selectedStatus = item.status;
+    final availableStatuses = AttendanceStatus.values
+        .where((s) => s != AttendanceStatus.perluVerifikasi)
+        .toList();
+    AttendanceStatus selectedStatus = availableStatuses.contains(item.status)
+        ? item.status
+        : AttendanceStatus.hadir;
     final reasonController = TextEditingController();
 
     showDialog(
@@ -445,10 +450,9 @@ class _AttendanceRecapScreenState extends State<AttendanceRecapScreen> with Sing
               ),
               const SizedBox(height: 8),
               DropdownButtonFormField<AttendanceStatus>(
-                initialValue: selectedStatus,
+                initialValue: availableStatuses.contains(selectedStatus) ? selectedStatus : availableStatuses.first,
                 decoration: const InputDecoration(contentPadding: EdgeInsets.symmetric(horizontal: 12)),
-                items: AttendanceStatus.values
-                    .where((s) => s != AttendanceStatus.perluVerifikasi)
+                items: availableStatuses
                     .map((s) => DropdownMenuItem(
                           value: s,
                           child: Text(s.displayName),

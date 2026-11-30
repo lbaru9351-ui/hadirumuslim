@@ -624,7 +624,9 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> with SingleTickerProv
                             ),
                             child: DropdownButtonHideUnderline(
                               child: DropdownButton<String>(
-                                value: _selectedFakultasFilter,
+                                value: const ['Semua', 'Fakultas Ilmu Komputer', 'FKIP'].contains(_selectedFakultasFilter)
+                                    ? _selectedFakultasFilter
+                                    : 'Semua',
                                 isDense: true,
                                 style: const TextStyle(fontSize: 11, color: AppColors.textPrimary, fontWeight: FontWeight.w600),
                                 items: const [
@@ -652,7 +654,9 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> with SingleTickerProv
                             ),
                             child: DropdownButtonHideUnderline(
                               child: DropdownButton<String>(
-                                value: _selectedProdiFilter,
+                                value: const ['Semua', 'Informatika', 'Sistem Informasi', 'Pendidikan Matematika'].contains(_selectedProdiFilter)
+                                    ? _selectedProdiFilter
+                                    : 'Semua',
                                 isDense: true,
                                 style: const TextStyle(fontSize: 11, color: AppColors.textPrimary, fontWeight: FontWeight.w600),
                                 items: const [
@@ -680,7 +684,9 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> with SingleTickerProv
                           ),
                           child: DropdownButtonHideUnderline(
                             child: DropdownButton<String>(
-                              value: _selectedRoleFilter,
+                              value: const ['Semua', 'Mahasiswa', 'Dosen', 'Administrator'].contains(_selectedRoleFilter)
+                                  ? _selectedRoleFilter
+                                  : 'Semua',
                               isDense: true,
                               style: const TextStyle(fontSize: 11, color: AppColors.textPrimary, fontWeight: FontWeight.w600),
                               items: const [
@@ -829,8 +835,22 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> with SingleTickerProv
     final emailController = TextEditingController();
     UserRole selectedRole = UserRole.mahasiswa;
     AdminScope selectedAdminScope = AdminScope.prodi;
-    String selectedProdi = currentAdmin.prodi;
-    String selectedFakultas = currentAdmin.fakultas;
+
+    // Daftar Program Studi yang valid di dropdown
+    final List<String> prodiOptions = [
+      'Informatika',
+      'Sistem Informasi',
+      'Pendidikan Matematika',
+      if (currentAdmin.isAdminUniversitas || currentAdmin.prodi.contains('BAA'))
+        'Biro Administrasi Akademik (BAA)',
+    ];
+
+    String selectedProdi = prodiOptions.contains(currentAdmin.prodi)
+        ? currentAdmin.prodi
+        : 'Informatika';
+    String selectedFakultas = selectedProdi == 'Biro Administrasi Akademik (BAA)'
+        ? 'Universitas Almuslim'
+        : (selectedProdi.contains('Matematika') ? 'FKIP' : 'Fakultas Ilmu Komputer');
 
     showDialog(
       context: context,
@@ -904,17 +924,29 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> with SingleTickerProv
                 const Text('Program Studi:', style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
                 const SizedBox(height: 6),
                 DropdownButtonFormField<String>(
-                  initialValue: selectedProdi,
-                  items: const [
-                    DropdownMenuItem(value: 'Informatika', child: Text('Informatika (FIK)')),
-                    DropdownMenuItem(value: 'Sistem Informasi', child: Text('Sistem Informasi (FIK)')),
-                    DropdownMenuItem(value: 'Pendidikan Matematika', child: Text('Pendidikan Matematika (FKIP)')),
-                  ],
+                  initialValue: prodiOptions.contains(selectedProdi) ? selectedProdi : prodiOptions.first,
+                  items: prodiOptions.map((p) {
+                    String label = p;
+                    if (p == 'Informatika') label = 'Informatika (FIK)';
+                    if (p == 'Sistem Informasi') label = 'Sistem Informasi (FIK)';
+                    if (p == 'Pendidikan Matematika') label = 'Pendidikan Matematika (FKIP)';
+                    if (p.contains('BAA')) label = 'Biro Administrasi Akademik (BAA)';
+                    return DropdownMenuItem(
+                      value: p,
+                      child: Text(label, style: const TextStyle(fontSize: 13)),
+                    );
+                  }).toList(),
                   onChanged: (val) {
                     if (val != null) {
                       setDialogState(() {
                         selectedProdi = val;
-                        selectedFakultas = val.contains('FKIP') ? 'FKIP' : 'Fakultas Ilmu Komputer';
+                        if (val == 'Biro Administrasi Akademik (BAA)') {
+                          selectedFakultas = 'Universitas Almuslim';
+                        } else if (val.contains('FKIP') || val.contains('Matematika')) {
+                          selectedFakultas = 'FKIP';
+                        } else {
+                          selectedFakultas = 'Fakultas Ilmu Komputer';
+                        }
                       });
                     }
                   },
@@ -1508,7 +1540,16 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> with SingleTickerProv
     AttendanceRepository repo,
     List<UserModel> lecturers,
   ) {
-    String selectedLecturerId = cls.lecturerId;
+    if (lecturers.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Tidak ada dosen tersedia')),
+      );
+      return;
+    }
+    final lecturerIds = lecturers.map((d) => d.id).toList();
+    String selectedLecturerId = lecturerIds.contains(cls.lecturerId)
+        ? cls.lecturerId
+        : lecturerIds.first;
 
     showDialog(
       context: context,
@@ -1522,7 +1563,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> with SingleTickerProv
               const Text('Pilih Dosen Pengampu Resmi:', style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
               const SizedBox(height: 8),
               DropdownButtonFormField<String>(
-                initialValue: selectedLecturerId,
+                initialValue: lecturerIds.contains(selectedLecturerId) ? selectedLecturerId : lecturerIds.first,
                 decoration: const InputDecoration(contentPadding: EdgeInsets.symmetric(horizontal: 12)),
                 items: lecturers
                     .map((d) => DropdownMenuItem(
@@ -1627,11 +1668,23 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> with SingleTickerProv
     AttendanceRepository repo,
     List<UserModel> lecturers,
   ) {
+    if (lecturers.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Tidak ada dosen tersedia untuk ditugaskan')),
+      );
+      return;
+    }
     final codeController = TextEditingController();
     final nameController = TextEditingController();
     final classController = TextEditingController(text: 'Kelas A');
     final roomController = TextEditingController(text: 'Lab Komputer 2');
-    String selectedLecturerId = lecturers.first.id;
+    final lecturerIds = lecturers.map((d) => d.id).toList();
+    String selectedLecturerId = lecturerIds.first;
+
+    const courseProdiOptions = ['Informatika', 'Sistem Informasi', 'Pendidikan Matematika'];
+    String selectedCourseProdi = courseProdiOptions.contains(currentAdmin.prodi)
+        ? currentAdmin.prodi
+        : 'Informatika';
 
     showDialog(
       context: context,
@@ -1651,9 +1704,23 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> with SingleTickerProv
                 const SizedBox(height: 8),
                 TextField(controller: roomController, decoration: const InputDecoration(labelText: 'Ruang Kuliah')),
                 const SizedBox(height: 12),
+                if (currentAdmin.isAdminUniversitas) ...[
+                  const Text('Program Studi:', style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+                  const SizedBox(height: 4),
+                  DropdownButtonFormField<String>(
+                    initialValue: selectedCourseProdi,
+                    items: courseProdiOptions
+                        .map((p) => DropdownMenuItem(value: p, child: Text(p, style: const TextStyle(fontSize: 13))))
+                        .toList(),
+                    onChanged: (val) {
+                      if (val != null) setDialogState(() => selectedCourseProdi = val);
+                    },
+                  ),
+                  const SizedBox(height: 12),
+                ],
                 const Text('Dosen Pengampu:', style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
                 DropdownButtonFormField<String>(
-                  initialValue: selectedLecturerId,
+                  initialValue: lecturerIds.contains(selectedLecturerId) ? selectedLecturerId : lecturerIds.first,
                   items: lecturers
                       .map((d) => DropdownMenuItem(value: d.id, child: Text(d.name, style: const TextStyle(fontSize: 13))))
                       .toList(),
@@ -1671,6 +1738,9 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> with SingleTickerProv
               onPressed: () {
                 if (codeController.text.trim().isEmpty || nameController.text.trim().isEmpty) return;
 
+                final effectiveProdi = currentAdmin.isAdminUniversitas ? selectedCourseProdi : currentAdmin.prodi;
+                final effectiveFak = effectiveProdi.contains('Matematika') ? 'FKIP' : 'Fakultas Ilmu Komputer';
+
                 repo.createCourseClass(
                   courseCode: codeController.text.trim(),
                   courseName: nameController.text.trim(),
@@ -1682,8 +1752,8 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> with SingleTickerProv
                   roomLongitude: 96.702950,
                   scheduleDay: 'Senin',
                   scheduleTime: '08:00 - 10:30 WIB',
-                  prodi: currentAdmin.prodi,
-                  fakultas: currentAdmin.fakultas,
+                  prodi: effectiveProdi,
+                  fakultas: effectiveFak,
                 );
 
                 Navigator.pop(ctx);
